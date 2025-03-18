@@ -1,15 +1,21 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Home from "./pages/Home";
+import Layout from "./components/Layout";
+import Products from "./pages/Products";
+// import Orders from "./pages/Orders";
+// import AdminControls from "./pages/AdminControls";
 
-
-const App = () => {
+function App() {
   return (
     <Router>
-      <Routes>
-        <Route path="/" element={<Home />} />
-      </Routes>
+      <Layout>
+        <Routes>
+          <Route path="/products" element={<Products />} />
+          {/* <Route path="/orders" element={<Orders />} />
+          <Route path="/admin" element={<AdminControls />} /> */}
+        </Routes>
+      </Layout>
     </Router>
   );
-};
+}
 
 export default App;
