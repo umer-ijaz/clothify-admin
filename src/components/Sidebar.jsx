@@ -36,8 +36,15 @@ function Sidebar() {
         to="/carousel" 
         className={`nav-item ${isActive("/carousel") || location.pathname.includes("/carousel/") ? "active" : ""}`}
       >
-        <FaImages className="w-5 h-5" />
-        <span>Carousel</span>
+        <FaImages className="w-5 h-5 mr-5" />
+        <span className="px-10">Carousel</span>
+      </Link>
+      <Link 
+        to="/order" 
+        className={`nav-item ${isActive("/order") || location.pathname.includes("/order/") ? "active" : ""}`}
+      >
+        <FaImages className="w-5 h-5 mr-5" />
+        <span className="px-10">Order</span>
       </Link>
       </nav>
 

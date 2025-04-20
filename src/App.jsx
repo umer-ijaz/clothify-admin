@@ -8,6 +8,7 @@ import ProductList from "./components/ProductList"
 import Sidebar from "./components/Sidebar"
 import Header from "./components/Header"
 import Carousel from "./pages/Carousel"
+import OrdersPage from "./pages/Orders"
 import "./App.css"
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
             <Route path="/products/add" element={currentUser ? <ProductForm /> : <Navigate to="/login" />} />
             <Route path="/products/edit/:id" element={currentUser ? <ProductForm /> : <Navigate to="/login" />} />
             <Route path="/carousel" element={currentUser ? <Carousel /> : <Navigate to="/carousel" />} />
+            <Route path="/order" element={currentUser ? <OrdersPage /> : <Navigate to="/order" />} />
           </Routes>
         </div>
       </div>
