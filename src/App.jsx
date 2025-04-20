@@ -1,21 +1,40 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Layout from "./components/Layout";
-import Products from "./pages/Products";
-// import Orders from "./pages/Orders";
-// import AdminControls from "./pages/AdminControls";
+"use client"
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom"
+import { useAuth } from "./contexts/AuthContext"
+import Dashboard from "./components/Dashboard"
+import Login from "./components/Login"
+import ProductForm from "./components/ProductForm"
+import ProductList from "./components/ProductList"
+import Sidebar from "./components/Sidebar"
+import Header from "./components/Header"
+import Carousel from "./pages/Carousel"
+import "./App.css"
 
 function App() {
+  const { currentUser, loading } = useAuth()
+
+  if (loading) {
+    return <div className="loading">Loading...</div>
+  }
+
   return (
     <Router>
-      <Layout>
-        <Routes>
-          <Route path="/products" element={<Products />} />
-          {/* <Route path="/orders" element={<Orders />} />
-          <Route path="/admin" element={<AdminControls />} /> */}
-        </Routes>
-      </Layout>
+      <div className="app">
+        {currentUser && <Sidebar />}
+        <div className="main-content">
+          {currentUser && <Header />}
+          <Routes>
+            <Route path="/login" element={currentUser ? <Navigate to="/" /> : <Login />} />
+            <Route path="/" element={currentUser ? <Dashboard /> : <Navigate to="/login" />} />
+            <Route path="/products" element={currentUser ? <ProductList /> : <Navigate to="/login" />} />
+            <Route path="/products/add" element={currentUser ? <ProductForm /> : <Navigate to="/login" />} />
+            <Route path="/products/edit/:id" element={currentUser ? <ProductForm /> : <Navigate to="/login" />} />
+            <Route path="/carousel" element={currentUser ? <Carousel /> : <Navigate to="/carousel" />} />
+          </Routes>
+        </div>
+      </div>
     </Router>
-  );
+  )
 }
 
-export default App;
+export default App

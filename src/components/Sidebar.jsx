@@ -1,36 +1,54 @@
-import { Link, useLocation } from "react-router-dom";
+"use client"
 
-const Sidebar = () => {
-    const location = useLocation();
+import { Link, useLocation } from "react-router-dom"
+import { useAuth } from "../contexts/AuthContext"
+import "../styles/Sidebar.css"
+import { FaImages } from 'react-icons/fa';
 
-    const menuItems = [
-        { name: "Products", path: "/products", icon: "📦" },
-        { name: "Orders", path: "/orders", icon: "📜" },
-        { name: "Admin Controls", path: "/admin", icon: "⚙️" },
-    ];
+function Sidebar() {
+  const location = useLocation()
+  const { logout } = useAuth()
 
-    return (
-        <aside className="w-64 h-screen bg-gray-800 text-white p-6 shadow-lg">
-            <nav>
-                <ul className="space-y-3">
-                    {menuItems.map(({ name, path, icon }) => (
-                        <li key={path}>
-                            <Link
-                                to={path}
-                                className={`flex items-center p-3 rounded-lg transition ${location.pathname === path
-                                        ? "bg-blue-600"
-                                        : "hover:bg-gray-700"
-                                    }`}
-                            >
-                                <span className="mr-3">{icon}</span>
-                                {name}
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-            </nav>
-        </aside>
-    );
-};
+  const isActive = (path) => {
+    return location.pathname === path
+  }
 
-export default Sidebar;
+  return (
+    <div className="sidebar">
+      <div className="sidebar-header">
+        <h2>Product Admin</h2>
+      </div>
+
+      <nav className="sidebar-nav">
+        <Link to="/" className={`nav-item ${isActive("/") ? "active" : ""}`}>
+          <i className="nav-icon dashboard-icon"></i>
+          Dashboard
+        </Link>
+
+        <Link
+          to="/products"
+          className={`nav-item ${isActive("/products") || location.pathname.includes("/products/") ? "active" : ""}`}
+        >
+          <i className="nav-icon products-icon"></i>
+          Products
+        </Link>
+        <Link 
+        to="/carousel" 
+        className={`nav-item ${isActive("/carousel") || location.pathname.includes("/carousel/") ? "active" : ""}`}
+      >
+        <FaImages className="w-5 h-5" />
+        <span>Carousel</span>
+      </Link>
+      </nav>
+
+      <div className="sidebar-footer">
+        <button onClick={logout} className="logout-button">
+          <i className="logout-icon"></i>
+          Logout
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default Sidebar
