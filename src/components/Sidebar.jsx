@@ -38,15 +38,15 @@ function Sidebar() {
         to="/carousel" 
         className={`nav-item ${isActive("/carousel") || location.pathname.includes("/carousel/") ? "active" : ""}`}
       >
-        <FaImages className="w-5 h-5 mr-5 nav-icon" />
-        <span className="px-10">Carousel</span>
+        <FaImages className="w-5 h-5 nav-icon" />
+        <span>Carousel</span>
       </Link>
       <Link 
         to="/order" 
         className={`nav-item ${isActive("/order") || location.pathname.includes("/order/") ? "active" : ""}`}
       >
-        <FaClipboardList className="w-5 h-5 mr-5 nav-icon" />
-        <span className="px-10">Order</span>
+        <FaClipboardList className="w-5 h-5 nav-icon" />
+        <span>Order</span>
       </Link>
       </nav>
 

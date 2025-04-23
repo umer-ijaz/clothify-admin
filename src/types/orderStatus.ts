@@ -4,7 +4,8 @@ export type OrderStatus =
   | "Processing"
   | "Shipped"
   | "Delivered"
-  | "Cancelled";
+  | "Cancelled"
+  | "Completed";
 
 export interface Order {
   // ... other order properties

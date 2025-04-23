@@ -1,16 +1,39 @@
-import { useState, useEffect } from "react";
+"use client";
+
+import { useState, useEffect, useMemo } from "react";
 import {
   fetchAllOrders,
   updateOrderStatus,
 } from "../../src/firebase/firebaseOrder";
 import type { Order } from "../../src/types/order";
-import { formatDate } from "../../src/utils/dateUtils";
-import { OrderStatusBadge } from "../components/OrderStatusBadge";
+import type { OrderStatus } from "../../src/types/orderStatus";
+
+// Import components
+import { OrdersTable } from "../components/OrdersTable";
+import { OrderFilters } from "../components/OrderFilters";
+import { ItemsPerPageSelector } from "../components/ItemPerPageSelector";
+import { Pagination } from "../components/Pagination";
+import { OrderDetailsModal } from "../components/OrderDetailModal";
+import { LoadingState } from "../components/LoadingState";
+import { ErrorState } from "../components/ErrorState";
 
 const OrdersPage = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Search and filter states
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [cityFilter, setCityFilter] = useState<string>("");
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(20);
+
+  // Modal state
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
     const loadOrders = async () => {
@@ -31,12 +54,15 @@ const OrdersPage = () => {
   const handleStatusChange = async (
     orderId: string,
     userId: string,
-    newStatus: string
+    newStatus: OrderStatus
   ) => {
     try {
+      console.log(`Updating order ${orderId} status to ${newStatus}`);
       await updateOrderStatus(orderId, userId, newStatus);
-      setOrders(
-        orders.map((order: any) =>
+
+      // Update the orders state with the new status
+      setOrders((prevOrders) =>
+        prevOrders.map((order) =>
           order.id === orderId
             ? {
                 ...order,
@@ -45,88 +71,141 @@ const OrdersPage = () => {
             : order
         )
       );
+
+      // If the order is currently selected in the modal, update it there too
+      if (selectedOrder && selectedOrder.id === orderId) {
+        setSelectedOrder({
+          ...selectedOrder,
+          paymentDetails: {
+            ...selectedOrder.paymentDetails,
+            status: newStatus,
+          },
+        });
+      }
+
+      console.log("Status updated successfully");
     } catch (err) {
       console.error("Failed to update order status:", err);
     }
   };
 
-  if (loading) return <div className="py-8 text-center">Loading orders...</div>;
-  if (error)
-    return <div className="py-8 text-center text-red-500">{error}</div>;
+  // Get unique cities for filter dropdown
+  const uniqueCities = useMemo(() => {
+    const cities = orders.map((order) => order.customerInfo.city);
+    return [...new Set(cities)].filter(
+      (city) => city && city !== "City not provided"
+    );
+  }, [orders]);
+
+  // Get unique statuses for filter dropdown
+  const uniqueStatuses = useMemo(() => {
+    const statuses = orders.map((order) => order.paymentDetails.status);
+    return [...new Set(statuses)];
+  }, [orders]);
+
+  // Filter and search orders
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      // Apply status filter
+      if (statusFilter && order.paymentDetails.status !== statusFilter) {
+        return false;
+      }
+
+      // Apply city filter
+      if (cityFilter && order.customerInfo.city !== cityFilter) {
+        return false;
+      }
+
+      // Apply search
+      if (searchTerm) {
+        const searchLower = searchTerm.toLowerCase();
+        return (
+          order.invoice.invoiceId.toLowerCase().includes(searchLower) ||
+          order.customerInfo.name.toLowerCase().includes(searchLower) ||
+          order.customerInfo.email.toLowerCase().includes(searchLower)
+        );
+      }
+
+      return true;
+    });
+  }, [orders, statusFilter, cityFilter, searchTerm]);
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+  const paginatedOrders = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredOrders.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredOrders, currentPage, itemsPerPage]);
+
+  // Reset to first page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, cityFilter, searchTerm, itemsPerPage]);
+
+  // View order details
+  const handleViewOrder = (order: Order) => {
+    setSelectedOrder(order);
+    setIsModalOpen(true);
+  };
+
+  // Close modal
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setSelectedOrder(null);
+  };
+
+  if (loading) return <LoadingState />;
+  if (error) return <ErrorState message={error} />;
 
   return (
-    <div className="overflow-x-auto bg-white rounded-lg shadow">
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
-          <tr>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Order ID
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Customer
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Date
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Items
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Total
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Status
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
-          {orders.map((order) => (
-            <tr key={order.id} className="hover:bg-gray-50">
-              <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
-                {order.invoice.invoiceId}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm text-gray-900">
-                  {order.customerInfo.name}
-                </div>
-                <div className="text-sm text-gray-500">
-                  {order.customerInfo.email}
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
-                {formatDate(order.createdAt)}
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
-                {order.items.length} items
-              </td>
-              <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
-                ${order.total.toFixed(2)}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <OrderStatusBadge
-                  status={order.paymentDetails.status}
-                  onStatusChange={(newStatus) =>
-                    handleStatusChange(order.id, order.userId, newStatus)
-                  }
-                />
-              </td>
-              <td className="px-6 py-4 text-sm font-medium whitespace-nowrap">
-                <button
-                  className="mr-4 text-indigo-600 hover:text-indigo-900"
-                  onClick={() => {
-                    /* View details logic */
-                  }}
-                >
-                  View
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="max-w-5xl mx-auto">
+      <h1 className="mt-6 mb-6 text-2xl font-bold text-gray-800">
+        Order Management
+      </h1>
+
+      {/* Filters */}
+      <OrderFilters
+        searchTerm={searchTerm}
+        setSearchTerm={setSearchTerm}
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+        cityFilter={cityFilter}
+        setCityFilter={setCityFilter}
+        uniqueStatuses={uniqueStatuses}
+        uniqueCities={uniqueCities}
+      />
+
+      {/* Items per page selector */}
+      <ItemsPerPageSelector
+        itemsPerPage={itemsPerPage}
+        setItemsPerPage={setItemsPerPage}
+        totalItems={filteredOrders.length}
+        currentPage={currentPage}
+      />
+
+      {/* Orders Table */}
+      <OrdersTable
+        orders={paginatedOrders}
+        onViewOrder={handleViewOrder}
+        onStatusChange={handleStatusChange}
+      />
+
+      {/* Pagination */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
+
+      {/* Order Details Modal */}
+      {selectedOrder && (
+        <OrderDetailsModal
+          order={selectedOrder}
+          isOpen={isModalOpen}
+          onClose={closeModal}
+          onStatusChange={handleStatusChange}
+        />
+      )}
     </div>
   );
 };
