@@ -4,6 +4,9 @@ import { X } from "lucide-react";
 import type { Order } from "../../src/types/order";
 import type { OrderStatus } from "../../src/types/orderStatus";
 import { formatDate } from "../../src/utils/dateUtils";
+import { useEffect, useRef } from "react";
+import generateInvoicePDF from "../utils/generateInvoiceDownload";
+import { useTax } from "../contexts/TaxContext";
 
 type OrderDetailsModalProps = {
   order: Order;
@@ -22,31 +25,58 @@ export const OrderDetailsModal = ({
   onClose,
   onStatusChange,
 }: OrderDetailsModalProps) => {
-  if (!isOpen) return null;
-  // We'll add console logs to help debug
-  console.log("Modal is open, order data:", order);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const { tax } = useTax();
 
-  // Add this helper function at the top of the component (before the return statement):
   const safeValue = (value: any, fallback = "N/A") => {
     return value !== undefined && value !== null ? value : fallback;
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-end justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-        <div
-          className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
-          onClick={onClose}
-        ></div>
+  const subtotal = order.subtotal ?? 0;
+  const deliveryFee = order.deliveryFee ?? 0;
+  const calculatedTax = (subtotal * tax) / 100;
+  const totalWithTax = subtotal + calculatedTax + deliveryFee;
 
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        modalRef.current &&
+        !modalRef.current.contains(event.target as Node)
+      ) {
+        onClose();
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener("mousedown", handleOutsideClick);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0  overflow-y-auto">
+      <div
+        className="fixed inset-0 -z-50 bg-[#03030365] bg-opacity-75"
+        onClick={onClose}
+      />
+      <div className="flex items-end justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
         <span
           className="hidden sm:inline-block sm:align-middle sm:h-screen"
           aria-hidden="true"
         >
           &#8203;
         </span>
-
-        <div className="inline-block overflow-hidden text-left align-bottom transition-all transform bg-white rounded-lg shadow-xl sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full">
+        <div
+          ref={modalRef}
+          className="inline-block overflow-hidden text-left align-bottom transition-all transform bg-white rounded-lg shadow-xl sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Close button */}
           <div className="absolute top-0 right-0 pt-4 pr-4">
             <button
               type="button"
@@ -58,16 +88,18 @@ export const OrderDetailsModal = ({
             </button>
           </div>
 
+          {/* Modal Body */}
           <div className="px-4 pt-5 pb-4 bg-white sm:p-6 sm:pb-4">
             <div className="sm:flex sm:items-start">
               <div className="w-full mt-3 text-center sm:mt-0 sm:text-left">
                 <h3 className="text-lg font-medium leading-6 text-gray-900">
-                  Order Details - {order.invoice.invoiceId}
+                  Order Details - {order.invoice?.invoiceId}
                 </h3>
 
+                {/* Order Info */}
                 <div className="mt-4 border-t border-gray-200">
                   <dl className="divide-y divide-gray-200">
-                    {/* Order Information */}
+                    {/* Order Section */}
                     <div className="py-4">
                       <dt className="text-sm font-medium text-gray-500">
                         Order Information
@@ -92,25 +124,27 @@ export const OrderDetailsModal = ({
                         <div>
                           <p className="text-sm text-gray-900">
                             <span className="font-medium">Subtotal:</span> $
-                            {safeValue(order.subtotal?.toFixed(2), "0.00")}
+                            {subtotal.toFixed(2)}
                           </p>
                           <p className="text-sm text-gray-900">
-                            <span className="font-medium">Tax:</span> $
-                            {safeValue(order.tax?.toFixed(2), "0.00")}
+                            <span className="font-medium">Tax ({tax}%):</span> $
+                            {calculatedTax.toFixed(2)}
                           </p>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Delivery Fee:</span> $
-                            {safeValue(order.deliveryFee?.toFixed(2), "0.00")}
-                          </p>
+                          {deliveryFee > 0 && ( // Conditionally render delivery fee
+                            <p className="text-sm text-gray-900">
+                              <span className="font-medium">Delivery Fee:</span>{" "}
+                              ${deliveryFee.toFixed(2)}
+                            </p>
+                          )}
                           <p className="text-sm font-medium text-gray-900">
                             <span className="font-medium">Total:</span> $
-                            {safeValue(order.total?.toFixed(2), "0.00")}
+                            {totalWithTax.toFixed(2)}
                           </p>
                         </div>
                       </div>
                     </div>
 
-                    {/* Customer Information */}
+                    {/* Customer Info */}
                     <div className="py-4">
                       <dt className="text-sm font-medium text-gray-500">
                         Customer Information
@@ -195,28 +229,24 @@ export const OrderDetailsModal = ({
                         <table className="min-w-full divide-y divide-gray-200">
                           <thead className="bg-gray-50">
                             <tr>
-                              <th
-                                scope="col"
-                                className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase"
-                              >
+                              <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
                                 Product
                               </th>
-                              <th
-                                scope="col"
-                                className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase"
-                              >
+                              <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
                                 Price
                               </th>
-                              <th
-                                scope="col"
-                                className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase"
-                              >
+                              <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+                                Tax %
+                              </th>
+                              <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
                                 Quantity
                               </th>
-                              <th
-                                scope="col"
-                                className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase"
-                              >
+                              {deliveryFee > 0 && (
+                                <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+                                  Delivery Fee
+                                </th>
+                              )}
+                              <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
                                 Total
                               </th>
                             </tr>
@@ -227,13 +257,11 @@ export const OrderDetailsModal = ({
                                 <tr key={index}>
                                   <td className="px-6 py-4 whitespace-nowrap">
                                     <div className="flex items-center">
-                                      <div className="flex-shrink-0 w-10 h-10">
-                                        <img
-                                          className="object-cover w-10 h-10 rounded-md"
-                                          src={item.image || "/placeholder.svg"}
-                                          alt={item.name}
-                                        />
-                                      </div>
+                                      <img
+                                        className="object-cover w-10 h-10 rounded-md"
+                                        src={item.image || "/placeholder.svg"}
+                                        alt={item.name}
+                                      />
                                       <div className="ml-4">
                                         <div className="text-sm font-medium text-gray-900">
                                           {safeValue(item.name)}
@@ -246,11 +274,12 @@ export const OrderDetailsModal = ({
                                   </td>
                                   <td className="px-6 py-4 whitespace-nowrap">
                                     <div className="text-sm text-gray-900">
-                                      $
-                                      {safeValue(
-                                        item.price?.toFixed(2),
-                                        "0.00"
-                                      )}
+                                      ${safeValue(item.price, "0.00")}
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-4 whitespace-nowrap">
+                                    <div className="text-sm text-gray-900">
+                                      {tax}
                                     </div>
                                   </td>
                                   <td className="px-6 py-4 whitespace-nowrap">
@@ -258,13 +287,22 @@ export const OrderDetailsModal = ({
                                       {safeValue(item.quantity, "1")}
                                     </div>
                                   </td>
+                                  {deliveryFee > 0 && (
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                      <div className="text-sm text-gray-900">
+                                        ${deliveryFee.toFixed(2)}
+                                      </div>
+                                    </td>
+                                  )}
                                   <td className="px-6 py-4 whitespace-nowrap">
                                     <div className="text-sm text-gray-900">
                                       $
                                       {safeValue(
                                         (
-                                          (item.price || 0) *
-                                          (item.quantity || 1)
+                                          deliveryFee +
+                                          item.price *
+                                            (item.quantity || 1) *
+                                            (1 + tax / 100)
                                         ).toFixed(2),
                                         "0.00"
                                       )}
@@ -275,7 +313,7 @@ export const OrderDetailsModal = ({
                             ) : (
                               <tr>
                                 <td
-                                  colSpan={4}
+                                  colSpan={5}
                                   className="px-6 py-4 text-sm text-center text-gray-500"
                                 >
                                   No items found in this order
@@ -292,7 +330,8 @@ export const OrderDetailsModal = ({
             </div>
           </div>
 
-          <div className="px-4 py-3 bg-gray-50 sm:px-6 sm:flex sm:flex-row-reverse">
+          {/* Footer Buttons */}
+          <div className="px-4 py-3 bg-gray-50 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
             <button
               type="button"
               className="inline-flex justify-center w-full px-4 py-2 text-base font-medium text-white bg-indigo-600 border border-transparent rounded-md shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm"
@@ -304,16 +343,24 @@ export const OrderDetailsModal = ({
               type="button"
               className="inline-flex justify-center w-full px-4 py-2 mt-3 text-base font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
               onClick={() => {
-                // Update status if needed
                 onStatusChange(
                   order.id,
                   order.userId,
-                  order.paymentDetails.status as OrderStatus
+                  order.paymentDetails?.status as OrderStatus
                 );
                 onClose();
               }}
             >
               Update Status
+            </button>
+            <button
+              type="button"
+              className="inline-flex justify-center w-full px-4 py-2 mt-3 text-base font-medium text-green-700 bg-white border border-green-300 rounded-md shadow-sm hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+              onClick={() =>
+                generateInvoicePDF({ orderData: order, taxRate: tax })
+              }
+            >
+              Download Invoice
             </button>
           </div>
         </div>

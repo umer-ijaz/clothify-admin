@@ -8,6 +8,8 @@ import {
 import type { Order } from "../../src/types/order";
 import type { OrderStatus } from "../../src/types/orderStatus";
 
+// Define OrderStatus type
+
 // Import components
 import { OrdersTable } from "../components/OrdersTable";
 import { OrderFilters } from "../components/OrderFilters";
@@ -61,8 +63,8 @@ const OrdersPage = () => {
       await updateOrderStatus(orderId, userId, newStatus);
 
       // Update the orders state with the new status
-      setOrders((prevOrders) =>
-        prevOrders.map((order) =>
+      setOrders((prevOrders:any) =>
+        prevOrders.map((order:any) =>
           order.id === orderId
             ? {
                 ...order,
@@ -162,7 +164,6 @@ const OrdersPage = () => {
       <h1 className="mt-6 mb-6 text-2xl font-bold text-gray-800">
         Order Management
       </h1>
-
       {/* Filters */}
       <OrderFilters
         searchTerm={searchTerm}

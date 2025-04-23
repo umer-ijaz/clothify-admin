@@ -1,11 +1,5 @@
 // src/types/orderTypes.ts
-export type OrderStatus =
-  | "Pending"
-  | "Processing"
-  | "Shipped"
-  | "Delivered"
-  | "Cancelled"
-  | "Completed";
+export type OrderStatus = "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled" ;
 
 export interface Order {
   // ... other order properties

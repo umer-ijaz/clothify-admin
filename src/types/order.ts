@@ -1,4 +1,5 @@
 export interface Order {
+  paymentMethod(paymentMethod: any): import("react").ReactNode;
   id: string;
   userId: string;
   createdAt: string;
@@ -24,6 +25,9 @@ export interface Order {
     quantity: number;
   }>;
   paymentDetails: {
+    time(time: any): import("react").ReactNode;
+    lastFour(lastFour: any): import("react").ReactNode;
+    cardType(cardType: any): import("react").ReactNode;
     date: string;
     expectedDelivery: string;
     status: "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";

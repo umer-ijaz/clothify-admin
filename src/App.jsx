@@ -10,7 +10,7 @@ import Header from "./components/Header"
 import Carousel from "./pages/Carousel"
 import OrdersPage from "./pages/Orders"
 import "./App.css"
-
+import TaxManagement from './pages/TaxManagement'
 function App() {
   const { currentUser, loading } = useAuth()
 
@@ -25,6 +25,7 @@ function App() {
         <div className="main-content">
           {currentUser && <Header />}
           <Routes>
+            <Route path="/tax" element={currentUser ? <TaxManagement /> : <Navigate to="/login" />} />
             <Route path="/login" element={currentUser ? <Navigate to="/" /> : <Login />} />
             <Route path="/" element={currentUser ? <Dashboard /> : <Navigate to="/login" />} />
             <Route path="/products" element={currentUser ? <ProductList /> : <Navigate to="/login" />} />

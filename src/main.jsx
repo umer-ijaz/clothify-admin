@@ -3,11 +3,14 @@ import ReactDOM from "react-dom/client"
 import App from "./App.jsx"
 import "./index.css"
 import { AuthProvider } from "./contexts/AuthContext"
-
+import { TaxProvider } from "./contexts/TaxContext.js"
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <AuthProvider>
-      <App />
+      <TaxProvider>
+
+        <App />
+      </TaxProvider>
     </AuthProvider>
   </React.StrictMode>,
 )

@@ -56,7 +56,7 @@ export const addProduct = async (productData) => {
   }
 
   if (productData.images && productData.images.length > 0) {
-    const imageUploadPromises = productData.images.map(async (image, index) => {
+    const imageUploadPromises = productData.images.map(async (image) => {
       if (image instanceof File) {
         const url = await uploadProductImage(image)
         return url
@@ -99,7 +99,7 @@ export const updateProduct = async (id, productData) => {
   }
 
   if (productData.images && productData.images.length > 0) {
-    const imageUploadPromises = productData.images.map(async (image, index) => {
+    const imageUploadPromises = productData.images.map(async (image) => {
       if (image instanceof File) {
         const url = await uploadProductImage(image)
         return url

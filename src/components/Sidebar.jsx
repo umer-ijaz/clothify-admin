@@ -5,6 +5,7 @@ import { useAuth } from "../contexts/AuthContext"
 import "../styles/Sidebar.css"
 import { FaImages } from 'react-icons/fa';
 import { FaClipboardList } from "react-icons/fa";
+import { TbTax } from "react-icons/tb";
 
 
 function Sidebar() {
@@ -47,6 +48,13 @@ function Sidebar() {
       >
         <FaClipboardList className="w-5 h-5 nav-icon" />
         <span>Order</span>
+      </Link>
+      <Link 
+        to="/tax" 
+        className={`nav-item ${isActive("/tax") || location.pathname.includes("/tax/") ? "active" : ""}`}
+      >
+        <TbTax className="w-5 h-5 nav-icon" />
+        <span>Tax</span>
       </Link>
       </nav>
 
