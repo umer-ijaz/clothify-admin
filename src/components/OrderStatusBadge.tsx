@@ -39,10 +39,10 @@ export const OrderStatusBadge = ({
   };
 
   return (
-    <div className="flex items-center space-x-2 overflow-x-auto whitespace-nowrap">
+    <div className="flex flex-wrap items-center w-auto space-x-2">
       {isEditing ? (
-        <div className="flex w-full p-2 space-x-2">
-          <div className="space-x-2">
+        <div className="flex w-auto p-2 space-x-2">
+          <div className="w-auto space-x-2">
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value as OrderStatus)}

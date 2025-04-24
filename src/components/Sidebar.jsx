@@ -56,6 +56,13 @@ function Sidebar() {
         <TbTax className="w-5 h-5 nav-icon" />
         <span>Tax</span>
       </Link>
+      <Link 
+        to="/services" 
+        className={`nav-item ${isActive("/tax") || location.pathname.includes("/services/") ? "active" : ""}`}
+      >
+        <TbTax className="w-5 h-5 nav-icon" />
+        <span>Services</span>
+      </Link>
       </nav>
 
       <div className="sidebar-footer">

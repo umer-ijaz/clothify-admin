@@ -43,7 +43,7 @@ export const OrdersTable = ({
             <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
               Total
             </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+            <th className="w-auto px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
               Status
             </th>
             <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
@@ -83,7 +83,7 @@ export const OrdersTable = ({
                   <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
                     ${totalWithTax.toFixed(2)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="w-auto px-6 py-4">
                     <OrderStatusBadge
                       status={order.paymentDetails?.status as OrderStatus}
                       onStatusChange={(newStatus) =>

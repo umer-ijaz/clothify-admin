@@ -11,6 +11,7 @@ import Carousel from "./pages/Carousel"
 import OrdersPage from "./pages/Orders"
 import "./App.css"
 import TaxManagement from './pages/TaxManagement'
+import ServicePage from './pages/Services'
 function App() {
   const { currentUser, loading } = useAuth()
 
@@ -33,6 +34,7 @@ function App() {
             <Route path="/products/edit/:id" element={currentUser ? <ProductForm /> : <Navigate to="/login" />} />
             <Route path="/carousel" element={currentUser ? <Carousel /> : <Navigate to="/carousel" />} />
             <Route path="/order" element={currentUser ? <OrdersPage /> : <Navigate to="/order" />} />
+            <Route path="/services" element={currentUser ? <ServicePage /> : <Navigate to="/services" />} />
           </Routes>
         </div>
       </div>
