@@ -11,12 +11,18 @@ import {
   CardHeader,
   CardTitle,
 } from "../../components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../../components/ui/tabs";
 import { PlusCircle, Edit, Trash2, Eye } from "lucide-react";
 import AddServiceForm from ".//../components/add-service-form";
 import EditServiceForm from ".//../components/edit-service-form";
 import ViewService from ".//../components/view-service";
 import { db, storage } from "../firebase/config";
+import { useAuth } from "../contexts/AuthContext"; // Adjust path if needed
 
 interface Service {
   id: string;
@@ -33,11 +39,14 @@ export default function ServicesPage() {
   const [activeTab, setActiveTab] = useState("list");
   const [selectedService, setSelectedService] = useState<Service | null>(null);
 
+  const { currentUser } = useAuth();
+  const isAdmin = currentUser?.uid === "WgZpB5OscZQO4XHuic8FSDOYWFF3";
+
   // Fetch services from Firestore
   const fetchServices = async () => {
     setLoading(true);
     try {
-      const querySnapshot = await getDocs(collection(db, "services"));
+      const querySnapshot = await getDocs(collection(db, "/services"));
       const servicesData: Service[] = [];
       querySnapshot.forEach((doc) => {
         servicesData.push({
@@ -63,8 +72,8 @@ export default function ServicesPage() {
     if (!confirm("Are you sure you want to delete this service?")) return;
 
     try {
-      // Delete document from Firestore
-      await deleteDoc(doc(db, "services", service.id));
+      // ✅ Correct Firestore delete path
+      await deleteDoc(doc(db, "/services", service.id));
 
       // Delete main image from Storage
       try {
@@ -93,7 +102,6 @@ export default function ServicesPage() {
       alert("Failed to delete service. Please try again.");
     }
   };
-
   // View service details
   const handleViewService = (service: Service) => {
     setSelectedService(service);

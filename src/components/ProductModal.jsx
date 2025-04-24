@@ -14,13 +14,51 @@ const ProductModal = ({ product, onClose, refresh }) => {
         originalPrice: product?.originalPrice || "",
         discount: product?.discount || "",
         stock: product?.stock || "",
-
     });
 
     const [imageFile, setImageFile] = useState(null);
     const [uploading, setUploading] = useState(false);
 
-    const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+    // Validation error state
+    const [error, setError] = useState("");
+
+    // Auto-discount logic
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+        let updatedForm = { ...form, [name]: value };
+
+        // Auto-update discount when price changes
+        if (name === "currentPrice" || name === "originalPrice") {
+            const current = parseFloat(name === "currentPrice" ? value : updatedForm.currentPrice);
+            const original = parseFloat(name === "originalPrice" ? value : updatedForm.originalPrice);
+            if (original > 0 && current >= 0 && current < original) {
+                updatedForm.discount = (((original - current) / original) * 100).toFixed(2);
+                setError("");
+            } else if (current >= original && original > 0) {
+                setError("Current price must be lower than original price.");
+                updatedForm.discount = "";
+            } else {
+                updatedForm.discount = "";
+                setError("");
+            }
+        }
+
+        // Auto-update currentPrice when discount changes
+        if (name === "discount") {
+            const original = parseFloat(updatedForm.originalPrice);
+            const discount = parseFloat(value);
+            if (original > 0 && discount >= 0 && discount <= 100) {
+                updatedForm.currentPrice = (original * (1 - discount / 100)).toFixed(2);
+                setError("");
+            } else if (discount > 100) {
+                setError("Discount cannot be more than 100%");
+            } else {
+                setError("");
+            }
+        }
+
+        setForm(updatedForm);
+    };
 
     const handleImageChange = (e) => {
         const file = e.target.files[0];
@@ -29,10 +67,17 @@ const ProductModal = ({ product, onClose, refresh }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        // Validation: All fields required
         if (Object.values(form).some((field) => !field)) {
-            return alert("All fields are required");
+            setError("All fields are required");
+            return;
         }
-
+        // Validation: currentPrice < originalPrice
+        if (parseFloat(form.currentPrice) >= parseFloat(form.originalPrice)) {
+            setError("Current price must be lower than original price.");
+            return;
+        }
+        setError("");
         setUploading(true);
         let imageUrl = form.image;
 
@@ -57,7 +102,6 @@ const ProductModal = ({ product, onClose, refresh }) => {
             originalPrice: Number(form.originalPrice),
             discount: Number(form.discount),
             stock: Number(form.stock),
-
         };
 
         try {
@@ -88,6 +132,10 @@ const ProductModal = ({ product, onClose, refresh }) => {
                     <input type="number" name="originalPrice" placeholder="Original Price" className="p-3 border rounded-lg text-lg" value={form.originalPrice} onChange={handleChange} />
                     <input type="number" name="discount" placeholder="Discount %" className="p-3 border rounded-lg text-lg" value={form.discount} onChange={handleChange} />
 
+                    {/* Error Message */}
+                    {error && (
+                        <div className="col-span-2 text-red-600 text-center">{error}</div>
+                    )}
 
                     {/* Image Upload */}
                     <div className="col-span-2">
