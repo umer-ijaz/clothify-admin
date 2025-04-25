@@ -3,7 +3,7 @@
 import { Link, useLocation } from "react-router-dom"
 import { useAuth } from "../contexts/AuthContext"
 import "../styles/Sidebar.css"
-import { FaImages } from 'react-icons/fa';
+import { FaEdit, FaImages, FaPeopleCarry } from 'react-icons/fa';
 import { FaClipboardList,FaCogs,FaBolt } from "react-icons/fa";
 import { TbTax } from "react-icons/tb";
 
@@ -65,10 +65,17 @@ function Sidebar() {
       </Link>
       <Link 
         to="/services" 
-        className={`nav-item ${isActive("/tax") || location.pathname.includes("/services/") ? "active" : ""}`}
+        className={`nav-item ${isActive("/services") || location.pathname.includes("/services/") ? "active" : ""}`}
       >
         <FaCogs className="w-5 h-5 nav-icon" />
         <span>Services</span>
+      </Link>
+      <Link 
+        to="/aboutus" 
+        className={`nav-item ${isActive("/aboutus") || location.pathname.includes("/aboutus/") ? "active" : ""}`}
+      >
+        <FaEdit className="w-5 h-5 nav-icon" />
+        <span>About Us</span>
       </Link>
       </nav>
 

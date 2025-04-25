@@ -1,24 +1,30 @@
-"use client"
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom"
-import { useAuth } from "./contexts/AuthContext"
-import Dashboard from "./components/Dashboard"
-import Login from "./components/Login"
-import ProductForm from "./components/ProductForm"
-import ProductList from "./components/ProductList"
-import FlashsaleForm from "./components/FlashsaleForm"
-import FlashsaleList from "./components/FlashsaleList"
-import Sidebar from "./components/Sidebar"
-import Header from "./components/Header"
-import Carousel from "./pages/Carousel"
-import OrdersPage from "./pages/Orders"
-import "./App.css"
-import TaxManagement from './pages/TaxManagement'
-import ServicePage from './pages/Services'
+"use client";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+import { useAuth } from "./contexts/AuthContext";
+import Dashboard from "./components/Dashboard";
+import Login from "./components/Login";
+import ProductForm from "./components/ProductForm";
+import ProductList from "./components/ProductList";
+import FlashsaleForm from "./components/FlashsaleForm";
+import FlashsaleList from "./components/FlashsaleList";
+import Sidebar from "./components/Sidebar";
+import Header from "./components/Header";
+import Carousel from "./pages/Carousel";
+import OrdersPage from "./pages/Orders";
+import "./App.css";
+import TaxManagement from "./pages/TaxManagement";
+import ServicePage from "./pages/Services";
+import AboutUs from "./pages/AboutUs";
 function App() {
-  const { currentUser, loading } = useAuth()
+  const { currentUser, loading } = useAuth();
 
   if (loading) {
-    return <div className="loading">Loading...</div>
+    return <div className="loading">Loading...</div>;
   }
 
   return (
@@ -28,23 +34,73 @@ function App() {
         <div className="main-content">
           {currentUser && <Header />}
           <Routes>
-            <Route path="/tax" element={currentUser ? <TaxManagement /> : <Navigate to="/login" />} />
-            <Route path="/login" element={currentUser ? <Navigate to="/" /> : <Login />} />
-            <Route path="/" element={currentUser ? <Dashboard /> : <Navigate to="/login" />} />
-            <Route path="/products" element={currentUser ? <ProductList /> : <Navigate to="/login" />} />
-            <Route path="/products/add" element={currentUser ? <ProductForm /> : <Navigate to="/login" />} />
-            <Route path="/products/edit/:id" element={currentUser ? <ProductForm /> : <Navigate to="/login" />} />
-            <Route path="/carousel" element={currentUser ? <Carousel /> : <Navigate to="/login" />} />
-            <Route path="/order" element={currentUser ? <OrdersPage /> : <Navigate to="/login" />} />
-            <Route path="/services" element={currentUser ? <ServicePage /> : <Navigate to="/services" />} />
-            <Route path="/flashsale" element={currentUser ? <FlashsaleList /> : <Navigate to="/login" />} />
-            <Route path="/flashsale/add" element={currentUser ? <FlashsaleForm /> : <Navigate to="/login" />} />
-            <Route path="/flashsale/edit/:id" element={currentUser ? <FlashsaleForm /> : <Navigate to="/login" />} />
+            <Route
+              path="/tax"
+              element={
+                currentUser ? <TaxManagement /> : <Navigate to="/login" />
+              }
+            />
+            <Route
+              path="/login"
+              element={currentUser ? <Navigate to="/" /> : <Login />}
+            />
+            <Route
+              path="/"
+              element={currentUser ? <Dashboard /> : <Navigate to="/login" />}
+            />
+            <Route
+              path="/products"
+              element={currentUser ? <ProductList /> : <Navigate to="/login" />}
+            />
+            <Route
+              path="/products/add"
+              element={currentUser ? <ProductForm /> : <Navigate to="/login" />}
+            />
+            <Route
+              path="/products/edit/:id"
+              element={currentUser ? <ProductForm /> : <Navigate to="/login" />}
+            />
+            <Route
+              path="/carousel"
+              element={currentUser ? <Carousel /> : <Navigate to="/login" />}
+            />
+            <Route
+              path="/order"
+              element={currentUser ? <OrdersPage /> : <Navigate to="/login" />}
+            />
+            <Route
+              path="/aboutus"
+              element={currentUser ? <AboutUs/> : <Navigate to="/login" />}
+            />
+            <Route
+              path="/services"
+              element={
+                currentUser ? <ServicePage /> : <Navigate to="/services" />
+              }
+            />
+            <Route
+              path="/flashsale"
+              element={
+                currentUser ? <FlashsaleList /> : <Navigate to="/login" />
+              }
+            />
+            <Route
+              path="/flashsale/add"
+              element={
+                currentUser ? <FlashsaleForm /> : <Navigate to="/login" />
+              }
+            />
+            <Route
+              path="/flashsale/edit/:id"
+              element={
+                currentUser ? <FlashsaleForm /> : <Navigate to="/login" />
+              }
+            />
           </Routes>
         </div>
       </div>
     </Router>
-  )
+  );
 }
 
-export default App
+export default App;
