@@ -5,6 +5,8 @@ import Dashboard from "./components/Dashboard"
 import Login from "./components/Login"
 import ProductForm from "./components/ProductForm"
 import ProductList from "./components/ProductList"
+import FlashsaleForm from "./components/FlashsaleForm"
+import FlashsaleList from "./components/FlashsaleList"
 import Sidebar from "./components/Sidebar"
 import Header from "./components/Header"
 import Carousel from "./pages/Carousel"
@@ -32,9 +34,12 @@ function App() {
             <Route path="/products" element={currentUser ? <ProductList /> : <Navigate to="/login" />} />
             <Route path="/products/add" element={currentUser ? <ProductForm /> : <Navigate to="/login" />} />
             <Route path="/products/edit/:id" element={currentUser ? <ProductForm /> : <Navigate to="/login" />} />
-            <Route path="/carousel" element={currentUser ? <Carousel /> : <Navigate to="/carousel" />} />
-            <Route path="/order" element={currentUser ? <OrdersPage /> : <Navigate to="/order" />} />
+            <Route path="/carousel" element={currentUser ? <Carousel /> : <Navigate to="/login" />} />
+            <Route path="/order" element={currentUser ? <OrdersPage /> : <Navigate to="/login" />} />
             <Route path="/services" element={currentUser ? <ServicePage /> : <Navigate to="/services" />} />
+            <Route path="/flashsale" element={currentUser ? <FlashsaleList /> : <Navigate to="/login" />} />
+            <Route path="/flashsale/add" element={currentUser ? <FlashsaleForm /> : <Navigate to="/login" />} />
+            <Route path="/flashsale/edit/:id" element={currentUser ? <FlashsaleForm /> : <Navigate to="/login" />} />
           </Routes>
         </div>
       </div>

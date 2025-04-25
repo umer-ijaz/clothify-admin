@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom"
 import { useAuth } from "../contexts/AuthContext"
 import "../styles/Sidebar.css"
 import { FaImages } from 'react-icons/fa';
-import { FaClipboardList } from "react-icons/fa";
+import { FaClipboardList,FaCogs,FaBolt } from "react-icons/fa";
 import { TbTax } from "react-icons/tb";
 
 
@@ -35,6 +35,13 @@ function Sidebar() {
           <i className="nav-icon products-icon"></i>
           Products
         </Link>
+        <Link
+          to="/flashsale"
+          className={`nav-item ${isActive("/flashsale") || location.pathname.includes("/flashsale/") ? "active" : ""}`}
+        >
+          <FaBolt className="nav-icon" />
+          Flash Sale Products
+        </Link>
         <Link 
         to="/carousel" 
         className={`nav-item ${isActive("/carousel") || location.pathname.includes("/carousel/") ? "active" : ""}`}
@@ -60,7 +67,7 @@ function Sidebar() {
         to="/services" 
         className={`nav-item ${isActive("/tax") || location.pathname.includes("/services/") ? "active" : ""}`}
       >
-        <TbTax className="w-5 h-5 nav-icon" />
+        <FaCogs className="w-5 h-5 nav-icon" />
         <span>Services</span>
       </Link>
       </nav>
