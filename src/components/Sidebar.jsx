@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom"
 import { useAuth } from "../contexts/AuthContext"
 import "../styles/Sidebar.css"
 import { FaEdit, FaImages, FaPeopleCarry } from 'react-icons/fa';
-import { FaClipboardList,FaCogs,FaBolt } from "react-icons/fa";
+import { FaClipboardList, FaCogs, FaBolt } from "react-icons/fa";
 import { TbTax } from "react-icons/tb";
 
 
@@ -36,47 +36,54 @@ function Sidebar() {
           Products
         </Link>
         <Link
+          to="/categories"
+          className={`nav-item ${isActive("/categories") ? "active" : ""}`}
+        >
+          <FaPeopleCarry className="w-5 h-5 nav-icon" />
+          Categories
+        </Link>
+        <Link
           to="/flashsale"
           className={`nav-item ${isActive("/flashsale") || location.pathname.includes("/flashsale/") ? "active" : ""}`}
         >
           <FaBolt className="nav-icon" />
           Flash Sale Products
         </Link>
-        <Link 
-        to="/carousel" 
-        className={`nav-item ${isActive("/carousel") || location.pathname.includes("/carousel/") ? "active" : ""}`}
-      >
-        <FaImages className="w-5 h-5 nav-icon" />
-        <span>Carousel</span>
-      </Link>
-      <Link 
-        to="/order" 
-        className={`nav-item ${isActive("/order") || location.pathname.includes("/order/") ? "active" : ""}`}
-      >
-        <FaClipboardList className="w-5 h-5 nav-icon" />
-        <span>Order</span>
-      </Link>
-      <Link 
-        to="/tax" 
-        className={`nav-item ${isActive("/tax") || location.pathname.includes("/tax/") ? "active" : ""}`}
-      >
-        <TbTax className="w-5 h-5 nav-icon" />
-        <span>Tax</span>
-      </Link>
-      <Link 
-        to="/services" 
-        className={`nav-item ${isActive("/services") || location.pathname.includes("/services/") ? "active" : ""}`}
-      >
-        <FaCogs className="w-5 h-5 nav-icon" />
-        <span>Services</span>
-      </Link>
-      <Link 
-        to="/aboutus" 
-        className={`nav-item ${isActive("/aboutus") || location.pathname.includes("/aboutus/") ? "active" : ""}`}
-      >
-        <FaEdit className="w-5 h-5 nav-icon" />
-        <span>About Us</span>
-      </Link>
+        <Link
+          to="/carousel"
+          className={`nav-item ${isActive("/carousel") || location.pathname.includes("/carousel/") ? "active" : ""}`}
+        >
+          <FaImages className="w-5 h-5 nav-icon" />
+          <span>Carousel</span>
+        </Link>
+        <Link
+          to="/order"
+          className={`nav-item ${isActive("/order") || location.pathname.includes("/order/") ? "active" : ""}`}
+        >
+          <FaClipboardList className="w-5 h-5 nav-icon" />
+          <span>Order</span>
+        </Link>
+        <Link
+          to="/tax"
+          className={`nav-item ${isActive("/tax") || location.pathname.includes("/tax/") ? "active" : ""}`}
+        >
+          <TbTax className="w-5 h-5 nav-icon" />
+          <span>Tax</span>
+        </Link>
+        <Link
+          to="/services"
+          className={`nav-item ${isActive("/services") || location.pathname.includes("/services/") ? "active" : ""}`}
+        >
+          <FaCogs className="w-5 h-5 nav-icon" />
+          <span>Services</span>
+        </Link>
+        <Link
+          to="/aboutus"
+          className={`nav-item ${isActive("/aboutus") || location.pathname.includes("/aboutus/") ? "active" : ""}`}
+        >
+          <FaEdit className="w-5 h-5 nav-icon" />
+          <span>About Us</span>
+        </Link>
       </nav>
 
       <div className="sidebar-footer">

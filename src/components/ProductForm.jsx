@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { addProduct, getProduct, updateProduct } from "../firebase/productService"
+import { getCategories } from "../firebase/categoryService"
 import "../styles/ProductForm.css"
 
 function ProductForm() {
@@ -13,6 +14,7 @@ function ProductForm() {
   const [loading, setLoading] = useState(isEditMode)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
+  const [categories, setCategories] = useState([])
 
   const [formData, setFormData] = useState({
     name: "",
@@ -46,6 +48,13 @@ function ProductForm() {
   const [newColorHex, setNewColorHex] = useState("#000000")
 
   useEffect(() => {
+    const fetchCategories = async () => {
+      const categoriesData = await getCategories()
+      setCategories(categoriesData)
+    }
+
+    fetchCategories()
+
     if (isEditMode) {
       const fetchProduct = async () => {
         try {
@@ -283,10 +292,11 @@ function ProductForm() {
             <label htmlFor="category">Category*</label>
             <select id="category" name="category" value={formData.category} onChange={handleInputChange} required>
               <option value="">Select Category</option>
-              <option value="women">Women</option>
-              <option value="men">Men</option>
-              <option value="kids">Kids</option>
-              <option value="accessories">Accessories</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.data.title.toLowerCase()}>
+                  {category.data.title}
+                </option>
+              ))}
             </select>
           </div>
 

@@ -20,6 +20,7 @@ import "./App.css";
 import TaxManagement from "./pages/TaxManagement";
 import ServicePage from "./pages/Services";
 import AboutUs from "./pages/AboutUs";
+import Categories from "./pages/Categories";
 function App() {
   const { currentUser, loading } = useAuth();
 
@@ -70,7 +71,7 @@ function App() {
             />
             <Route
               path="/aboutus"
-              element={currentUser ? <AboutUs/> : <Navigate to="/login" />}
+              element={currentUser ? <AboutUs /> : <Navigate to="/login" />}
             />
             <Route
               path="/services"
@@ -82,6 +83,12 @@ function App() {
               path="/flashsale"
               element={
                 currentUser ? <FlashsaleList /> : <Navigate to="/login" />
+              }
+            />
+            <Route
+              path="/categories"
+              element={
+                currentUser ? <Categories /> : <Navigate to="/login" />
               }
             />
             <Route

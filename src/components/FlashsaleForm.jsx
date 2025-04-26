@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import "../styles/ProductForm.css"
-import { addFlashProduct,updateFlashProduct,getFlashProduct } from "../firebase/flashproductService"
+import { addFlashProduct, updateFlashProduct, getFlashProduct } from "../firebase/flashproductService"
+import { getCategories } from "../firebase/categoryService"
 
 function FlashsaleForm() {
   const { id } = useParams()
@@ -13,6 +14,7 @@ function FlashsaleForm() {
   const [loading, setLoading] = useState(isEditMode)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
+  const [categories, setCategories] = useState([])
 
   const [formData, setFormData] = useState({
     name: "",
@@ -46,12 +48,22 @@ function FlashsaleForm() {
   const [newColorHex, setNewColorHex] = useState("#000000")
 
   useEffect(() => {
+    const fetchCategoriesData = async () => {
+      try {
+        const categoriesData = await getCategories()
+        setCategories(categoriesData)
+      } catch (error) {
+        console.error("Error fetching categories:", error)
+      }
+    }
+
+    fetchCategoriesData()
+
     if (isEditMode) {
       const fetchProduct = async () => {
         try {
           const product = await getFlashProduct(id)
 
-          // Set form data
           setFormData({
             name: product.name || "",
             category: product.category || "",
@@ -71,7 +83,6 @@ function FlashsaleForm() {
             features: product.features || [],
           })
 
-          // Set image previews
           if (product.image) {
             setMainImagePreview(product.image)
           }
@@ -88,13 +99,14 @@ function FlashsaleForm() {
       }
 
       fetchProduct()
+    } else {
+      setLoading(false)
     }
   }, [id, isEditMode])
 
   const handleInputChange = (e) => {
     const { name, value } = e.target
 
-    // Handle numeric inputs
     if (["currentPrice", "originalPrice", "discount", "stock"].includes(name)) {
       setFormData({
         ...formData,
@@ -222,16 +234,13 @@ function FlashsaleForm() {
       setSubmitting(true)
       setError("")
 
-      // Prepare product data
       const productData = {
         ...formData,
-        // Set default values for fields that should not be editable by admin
         rating: formData.rating || 0,
         reviewsCount: formData.reviewsCount || 0,
-        reviews: [], // Empty array as reviews are user-generated
+        reviews: [],
       }
 
-      // Add images
       if (mainImage) {
         productData.image = mainImage
       } else if (mainImagePreview) {
@@ -239,18 +248,15 @@ function FlashsaleForm() {
       }
 
       if (additionalImages.length > 0 || additionalImagePreviews.length > 0) {
-        // Combine existing image URLs and new file uploads
         productData.images = [...additionalImagePreviews.filter((url) => typeof url === "string"), ...additionalImages]
       }
 
-      // Save to Firebase
       if (isEditMode) {
         await updateFlashProduct(id, productData)
       } else {
         await addFlashProduct(productData)
       }
 
-      // Redirect to products list
       navigate("/flashsale")
     } catch (error) {
       console.error("Error saving product:", error)
@@ -283,10 +289,11 @@ function FlashsaleForm() {
             <label htmlFor="category">Category*</label>
             <select id="category" name="category" value={formData.category} onChange={handleInputChange} required>
               <option value="">Select Category</option>
-              <option value="women">Women</option>
-              <option value="men">Men</option>
-              <option value="kids">Kids</option>
-              <option value="accessories">Accessories</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.data.title.toLowerCase()}>
+                  {category.data.title}
+                </option>
+              ))}
             </select>
           </div>
 

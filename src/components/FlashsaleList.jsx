@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import "../styles/ProductList.css"
-import { getFlashProducts,deleteFlashProduct } from "../firebase/flashproductService"
+import { getFlashProducts, deleteFlashProduct } from "../firebase/flashproductService"
+import { getCategories } from "../firebase/categoryService"
 
 function FlashsaleList() {
   const [products, setProducts] = useState([])
@@ -14,20 +15,21 @@ function FlashsaleList() {
   const [confirmDelete, setConfirmDelete] = useState(null)
 
   useEffect(() => {
-    fetchProducts()
+    fetchData()
   }, [])
 
-  const fetchProducts = async () => {
+  const fetchData = async () => {
     try {
       setLoading(true)
+      // Fetch products
       const productsData = await getFlashProducts()
       setProducts(productsData)
-
-      // Extract unique categories
-      const uniqueCategories = [...new Set(productsData.map((product) => product.category))]
-      setCategories(uniqueCategories)
+      
+      // Fetch categories from categories collection
+      const categoriesData = await getCategories()
+      setCategories(categoriesData)
     } catch (error) {
-      console.error("Error fetching products:", error)
+      console.error("Error fetching data:", error)
     } finally {
       setLoading(false)
     }
@@ -52,8 +54,8 @@ function FlashsaleList() {
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
       product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.sku.toLowerCase().includes(searchTerm.toLowerCase())
+      product.brand?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.sku?.toLowerCase().includes(searchTerm.toLowerCase())
 
     const matchesCategory = categoryFilter === "" || product.category === categoryFilter
 
@@ -67,7 +69,7 @@ function FlashsaleList() {
   return (
     <div className="product-list-container">
       <div className="product-list-header">
-        <h1>Products</h1>
+        <h1>Flash Sale Products</h1>
         <Link to="/flashsale/add" className="add-product-button">
           Add New Product
         </Link>
@@ -92,8 +94,8 @@ function FlashsaleList() {
           >
             <option value="">All Categories</option>
             {categories.map((category) => (
-              <option key={category} value={category}>
-                {category}
+              <option key={category.id} value={category.data.title.toLowerCase()}>
+                {category.data.title}
               </option>
             ))}
           </select>

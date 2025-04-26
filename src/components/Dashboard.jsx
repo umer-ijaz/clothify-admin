@@ -19,20 +19,14 @@ function Dashboard() {
       try {
         const productsData = await getProducts()
         setProducts(productsData)
-
-        // Calculate stats
         const categories = {}
         let lowStock = 0
-
         productsData.forEach((product) => {
-          // Count categories
           if (categories[product.category]) {
             categories[product.category]++
           } else {
             categories[product.category] = 1
           }
-
-          // Count low stock items (less than 5)
           if (product.stock < 5) {
             lowStock++
           }
