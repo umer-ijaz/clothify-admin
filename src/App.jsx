@@ -21,6 +21,8 @@ import TaxManagement from "./pages/TaxManagement";
 import ServicePage from "./pages/Services";
 import AboutUs from "./pages/AboutUs";
 import Categories from "./pages/Categories";
+import ProductDetailPage from "./pages/ProductDetailPage"; // Import the new page component
+
 function App() {
   const { currentUser, loading } = useAuth();
 
@@ -62,6 +64,16 @@ function App() {
               element={currentUser ? <ProductForm /> : <Navigate to="/login" />}
             />
             <Route
+              path="/products/:id"
+              element={
+                currentUser ? (
+                  <ProductDetailPage isFlashSale={false} />
+                ) : (
+                  <Navigate to="/login" />
+                )
+              }
+            />
+            <Route
               path="/carousel"
               element={currentUser ? <Carousel /> : <Navigate to="/login" />}
             />
@@ -101,6 +113,16 @@ function App() {
               path="/flashsale/edit/:id"
               element={
                 currentUser ? <FlashsaleForm /> : <Navigate to="/login" />
+              }
+            />
+            <Route
+              path="/flashsale/:id"
+              element={
+                currentUser ? (
+                  <ProductDetailPage isFlashSale={true} />
+                ) : (
+                  <Navigate to="/login" />
+                )
               }
             />
           </Routes>

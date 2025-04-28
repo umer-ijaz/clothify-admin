@@ -29,6 +29,7 @@ export const getProducts = async () => {
     ...doc.data(),
   }));
 };
+
 export const getCategories = async (id) => {
   const docRef = doc(db, "categories", id);
   const docSnap = await getDoc(docRef);
@@ -42,6 +43,7 @@ export const getCategories = async (id) => {
     throw new Error("Product not found");
   }
 };
+
 // Get a single product
 export const getProduct = async (id) => {
   const docRef = doc(db, "products", id);
@@ -54,6 +56,23 @@ export const getProduct = async (id) => {
     };
   } else {
     throw new Error("Product not found");
+  }
+};
+
+// Fetch reviews for a specific product
+export const getProductReviews = async (productId) => {
+  try {
+    const reviewsRef = collection(db, `products/${productId}/reviews`);
+    const q = query(reviewsRef, orderBy("createdAt", "desc"));
+    const querySnapshot = await getDocs(q);
+    const reviews = [];
+    querySnapshot.forEach((doc) => {
+      reviews.push({ id: doc.id, ...doc.data() });
+    });
+    return reviews;
+  } catch (error) {
+    console.error(`Error fetching reviews for product ${productId}:`, error);
+    return [];
   }
 };
 
@@ -71,7 +90,6 @@ export const uploadProductImage = async (file) => {
 
 // Add a new product
 export const addProduct = async (productData) => {
-  // Upload images if they are File objects
   const imagePromises = [];
 
   if (productData.image instanceof File) {
@@ -88,7 +106,7 @@ export const addProduct = async (productData) => {
         const url = await uploadProductImage(image);
         return url;
       }
-      return image; // If it's already a URL, keep it
+      return image;
     });
 
     imagePromises.push(
@@ -98,10 +116,8 @@ export const addProduct = async (productData) => {
     );
   }
 
-  // Wait for all image uploads to complete
   await Promise.all(imagePromises);
 
-  // Add the product to Firestore
   const docRef = await addDoc(productsCollection, {
     ...productData,
     createdAt: new Date(),
@@ -114,7 +130,6 @@ export const addProduct = async (productData) => {
 export const updateProduct = async (id, productData) => {
   const docRef = doc(db, "products", id);
 
-  // Upload images if they are File objects
   const imagePromises = [];
 
   if (productData.image instanceof File) {
@@ -131,7 +146,7 @@ export const updateProduct = async (id, productData) => {
         const url = await uploadProductImage(image);
         return url;
       }
-      return image; // If it's already a URL, keep it
+      return image;
     });
 
     imagePromises.push(
@@ -141,10 +156,8 @@ export const updateProduct = async (id, productData) => {
     );
   }
 
-  // Wait for all image uploads to complete
   await Promise.all(imagePromises);
 
-  // Update the product in Firestore
   await updateDoc(docRef, {
     ...productData,
     updatedAt: new Date(),
@@ -155,10 +168,8 @@ export const updateProduct = async (id, productData) => {
 
 // Delete a product
 export const deleteProduct = async (id) => {
-  // Get the product to delete its images
   const product = await getProduct(id);
 
-  // Delete the main image from Storage if it exists
   if (
     product.image &&
     product.image.startsWith("https://firebasestorage.googleapis.com")
@@ -171,7 +182,6 @@ export const deleteProduct = async (id) => {
     }
   }
 
-  // Delete additional images from Storage
   if (product.images && product.images.length > 0) {
     const deletePromises = product.images.map(async (imageUrl) => {
       if (imageUrl.startsWith("https://firebasestorage.googleapis.com")) {
@@ -187,7 +197,6 @@ export const deleteProduct = async (id) => {
     await Promise.all(deletePromises);
   }
 
-  // Delete the product document from Firestore
   await deleteDoc(doc(db, "products", id));
 
   return id;

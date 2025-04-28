@@ -183,7 +183,11 @@ function FlashsaleList() {
                         />
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-medium">{product.name}</td>
+                    <td className="px-4 py-3 font-medium">
+                      <Link to={`/flashsale/${product.id}`} className="text-blue-600 hover:underline">
+                        {product.name}
+                      </Link>
+                    </td>
                     <td className="px-4 py-3 text-sm text-gray-600">
                       <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium">
                         {product.category}
