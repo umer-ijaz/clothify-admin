@@ -4,7 +4,8 @@ import { formatDate } from "../../src/utils/dateUtils";
 import type { Order } from "../../src/types/order";
 import type { OrderStatus } from "../../src/types/orderStatus";
 import { OrderStatusBadge } from "./OrderStatusBadge";
-import { useTax } from "../contexts/TaxContext"; // Add this import
+import { useTax } from "../contexts/TaxContext";
+import { Eye, FileText } from "lucide-react";
 
 type OrdersTableProps = {
   orders: Order[];
@@ -28,6 +29,9 @@ export const OrdersTable = ({
       <table className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
+            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+              Invoice ID
+            </th>
             <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
               Order ID
             </th>
@@ -54,7 +58,7 @@ export const OrdersTable = ({
         <tbody className="bg-white divide-y divide-gray-200">
           {orders.length > 0 ? (
             orders.map((order) => {
-              // Calculate total with tax.  Use the order subtotal if available, otherwise fall back to order.total
+              // Calculate total with tax. Use the order subtotal if available, otherwise fall back to order.total
               const orderSubtotal = order.subtotal ?? order.total;
               const totalWithTax = orderSubtotal + (orderSubtotal * tax) / 100;
 
@@ -64,10 +68,18 @@ export const OrdersTable = ({
                   className="transition-colors hover:bg-gray-50"
                 >
                   <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
-                    {order.invoice?.invoiceId}
+                    <div className="flex items-center">
+                      <FileText className="w-4 h-4 mr-2 text-blue-500" />
+                      {order.invoice?.invoiceId}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                      {order.id.substring(0, 8)}...
+                    </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">
+                    <div className="text-sm font-medium text-gray-900">
                       {order.customerInfo?.name}
                     </div>
                     <div className="text-sm text-gray-500">
@@ -78,7 +90,9 @@ export const OrdersTable = ({
                     {formatDate(order.createdAt)}
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
-                    {order.items?.length ?? 0} item(s)
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                      {order.items?.length ?? 0} item(s)
+                    </span>
                   </td>
                   <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
                     ${totalWithTax.toFixed(2)}
@@ -93,10 +107,11 @@ export const OrdersTable = ({
                   </td>
                   <td className="px-6 py-4 text-sm font-medium whitespace-nowrap">
                     <button
-                      className="px-3 py-1 text-white bg-blue-400 rounded-md hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                      className="inline-flex items-center px-3 py-1.5 text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                       onClick={() => onViewOrder(order)}
                     >
-                      View Details
+                      <Eye className="w-3.5 h-3.5 mr-1.5" />
+                      View
                     </button>
                   </td>
                 </tr>
@@ -105,10 +120,18 @@ export const OrdersTable = ({
           ) : (
             <tr>
               <td
-                colSpan={7}
-                className="px-6 py-4 text-sm text-center text-gray-500"
+                colSpan={8}
+                className="px-6 py-8 text-sm text-center text-gray-500"
               >
-                No orders found matching your criteria
+                <div className="flex flex-col items-center justify-center">
+                  <FileText className="w-12 h-12 mb-3 text-gray-400" />
+                  <p className="text-lg font-medium text-gray-500">
+                    No orders found matching your criteria
+                  </p>
+                  <p className="mt-1 text-sm text-gray-400">
+                    Try adjusting your filters or search term
+                  </p>
+                </div>
               </td>
             </tr>
           )}

@@ -67,8 +67,11 @@ const generateInvoicePDF = ({
   doc.setFontSize(10);
   doc.setTextColor(100, 100, 100);
   doc.setFont("helvetica", "normal");
-  doc.text(`Invoice #: ${invoiceNumber}`, 20, 58);
+  doc.text(`Invoice #: ${orderData.invoice?.invoiceId}`, 20, 58);
   doc.text(`Date: ${currentDate}`, 20, 65);
+  doc.setFontSize(10);
+  doc.setTextColor(100, 100, 100);
+  doc.text(`Order #: ${orderData.id}`, 100, 58);
 
   // Horizontal line
   doc.setDrawColor(220, 38, 38);

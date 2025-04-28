@@ -2,127 +2,694 @@
 
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
+import {
+  Package,
+  AlertTriangle,
+  Tag,
+  Zap,
+  ShoppingCart,
+  ImageIcon,
+  Percent,
+  Plus,
+  Settings,
+  Clock,
+  Truck,
+  CheckCircle,
+  XCircle,
+} from "lucide-react"
 import { getProducts } from "../firebase/productService"
-import "../styles/Dashboard.css"
+import { getFlashProducts } from "../firebase/flashproductService"
+import { getCarouselImages } from "../firebase/carouselService"
+import { fetchAllOrders } from "../firebase/firebaseOrder"
+import { getTaxValue } from "../firebase/taxService"
 
-function Dashboard() {
+export default function Dashboard() {
   const [products, setProducts] = useState([])
+  const [flashProducts, setFlashProducts] = useState([])
+  const [carouselImages, setCarouselImages] = useState([])
+  const [orders, setOrders] = useState([])
+  const [taxValue, setTaxValue] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [activeCarouselIndex, setActiveCarouselIndex] = useState(0)
+
   const [stats, setStats] = useState({
     totalProducts: 0,
     lowStock: 0,
+    outOfStock: 0,
     categories: {},
+    flashTotalProducts: 0,
+    flashLowStock: 0,
+    flashOutOfStock: 0,
+    flashCategories: {},
+    ordersByStatus: {
+      Pending: 0,
+      Processing: 0,
+      Shipped: 0,
+      Delivered: 0,
+      Cancelled: 0,
+    },
   })
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchData = async () => {
       try {
-        const productsData = await getProducts()
+        // Fetch all required data
+        const [
+          productsData,
+          flashProductsData,
+          carouselImagesData,
+          ordersData,
+          tax
+        ] = await Promise.all([
+          getProducts(),
+          getFlashProducts(),
+          getCarouselImages(),
+          fetchAllOrders(),
+          getTaxValue()
+        ])
+
         setProducts(productsData)
+        setFlashProducts(flashProductsData)
+        setCarouselImages(carouselImagesData)
+        setOrders(ordersData)
+        setTaxValue(tax)
+
+        // Process regular products stats
         const categories = {}
         let lowStock = 0
+        let outOfStock = 0
+
         productsData.forEach((product) => {
-          if (categories[product.category]) {
-            categories[product.category]++
-          } else {
-            categories[product.category] = 1
-          }
-          if (product.stock < 5) {
+          categories[product.category] = (categories[product.category] || 0) + 1
+
+          if (product.stock === 0) {
+            outOfStock++
+          } else if (product.stock < 10) {
             lowStock++
           }
         })
 
+        // Process flash products stats
+        const flashCategories = {}
+        let flashLowStock = 0
+        let flashOutOfStock = 0
+
+        flashProductsData.forEach((product) => {
+          flashCategories[product.category] = (flashCategories[product.category] || 0) + 1
+
+          if (product.stock === 0) {
+            flashOutOfStock++
+          } else if (product.stock < 10) {
+            flashLowStock++
+          }
+        })
+
+        // Process orders by status
+        const ordersByStatus = {
+          Pending: 0,
+          Processing: 0,
+          Shipped: 0,
+          Delivered: 0,
+          Cancelled: 0,
+        }
+
+        ordersData.forEach((order) => {
+          const status = order?.paymentDetails?.status
+          if (status && ordersByStatus.hasOwnProperty(status)) {
+            ordersByStatus[status]++
+          }
+        })
+
+        // Set the final stats
         setStats({
           totalProducts: productsData.length,
           lowStock,
+          outOfStock,
           categories,
+          flashTotalProducts: flashProductsData.length,
+          flashLowStock,
+          flashOutOfStock,
+          flashCategories,
+          ordersByStatus,
         })
+
+        console.log("Fetched Orders Data:", ordersData) // Correct logging
       } catch (error) {
-        console.error("Error fetching products:", error)
+        console.error("Error fetching data:", error)
       } finally {
         setLoading(false)
       }
     }
 
-    fetchProducts()
+    fetchData()
   }, [])
 
+  // Optional: to see when 'orders' updates
+  useEffect(() => {
+    console.log("Updated Orders State:", orders)
+  }, [orders])
+
+  const nextCarouselSlide = () => {
+    setActiveCarouselIndex((prev) => (prev === carouselImages.length - 1 ? 0 : prev + 1))
+  }
+
+  const prevCarouselSlide = () => {
+    setActiveCarouselIndex((prev) => (prev === 0 ? carouselImages.length - 1 : prev - 1))
+  }
+
   if (loading) {
-    return <div className="loading">Loading dashboard...</div>
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-lg font-medium">Loading dashboard...</div>
+      </div>
+    )
   }
 
   return (
-    <div className="dashboard">
-      <h1>Dashboard</h1>
-
-      <div className="stats-container">
-        <div className="stat-card">
-          <h3>Total Products</h3>
-          <p className="stat-value">{stats.totalProducts}</p>
-          <Link to="/products" className="stat-link">
-            View All
-          </Link>
-        </div>
-
-        <div className="stat-card">
-          <h3>Low Stock Items</h3>
-          <p className="stat-value">{stats.lowStock}</p>
-          <Link to="/products" className="stat-link">
-            Check Inventory
-          </Link>
-        </div>
-
-        <div className="stat-card">
-          <h3>Categories</h3>
-          <p className="stat-value">{Object.keys(stats.categories).length}</p>
-          <Link to="/products" className="stat-link">
-            View Categories
-          </Link>
-        </div>
+    <div className="container mx-auto py-6 space-y-8 px-4">
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
       </div>
 
-      <div className="quick-actions">
-        <h2>Quick Actions</h2>
-        <div className="action-buttons">
-          <Link to="/products/add" className="action-button add">
-            Add New Product
-          </Link>
-          <Link to="/products" className="action-button view">
-            Manage Products
-          </Link>
+      {/* Regular Products Section */}
+      <section>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+          <h2 className="text-xl font-semibold">Products</h2>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/products/add">
+              <button className="inline-flex items-center justify-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Product
+              </button>
+            </Link>
+            <Link to="/products">
+              <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                <Package className="h-4 w-4 mr-2" />
+                Manage Products
+              </button>
+            </Link>
+            <Link to="/categories">
+              <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                <Tag className="h-4 w-4 mr-2" />
+                Categories
+              </button>
+            </Link>
+          </div>
         </div>
-      </div>
 
-      <div className="recent-products">
-        <h2>Recent Products</h2>
-        <div className="products-grid">
-          {products.slice(0, 4).map((product) => (
-            <div key={product.id} className="product-card">
-              <div className="product-image">
-                <img src={product.image || "/placeholder.svg"} alt={product.name} />
-              </div>
-              <div className="product-details">
-                <h3>{product.name}</h3>
-                <p className="product-category">{product.category}</p>
-                <div className="product-price">
-                  <span className="current-price">${product.currentPrice}</span>
-                  {product.originalPrice > product.currentPrice && (
-                    <span className="original-price">${product.originalPrice}</span>
-                  )}
-                </div>
-                <p className="product-stock">Stock: {product.stock}</p>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {/* Total Products Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Total Products</h3>
+              <Package className="h-4 w-4 text-gray-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{stats.totalProducts}</div>
+              <p className="text-xs text-gray-500">{Object.keys(stats.categories).length} categories</p>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <Link to="/products" className="text-xs text-blue-500 hover:underline">
+                View All Products
+              </Link>
+            </div>
+          </div>
+
+          {/* Low Stock Items Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Low Stock Items</h3>
+              <AlertTriangle className="h-4 w-4 text-amber-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{stats.lowStock}</div>
+              <p className="text-xs text-gray-500">Products with less than 10 items in stock</p>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <Link to="/products" className="text-xs text-blue-500 hover:underline">
+                Check Inventory
+              </Link>
+            </div>
+          </div>
+
+          {/* Out of Stock Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Out of Stock</h3>
+              <XCircle className="h-4 w-4 text-red-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{stats.outOfStock}</div>
+              <p className="text-xs text-gray-500">Products with 0 items in stock</p>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <Link to="/products" className="text-xs text-blue-500 hover:underline">
+                Manage Inventory
+              </Link>
+            </div>
+          </div>
+
+          {/* Product Categories Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Product Categories</h3>
+              <Tag className="h-4 w-4 text-gray-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{Object.keys(stats.categories).length}</div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {Object.keys(stats.categories)
+                  .slice(0, 5)
+                  .map((category) => (
+                    <span
+                      key={category}
+                      className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold"
+                    >
+                      {category} ({stats.categories[category]})
+                    </span>
+                  ))}
+                {Object.keys(stats.categories).length > 5 && (
+                  <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold">
+                    +{Object.keys(stats.categories).length - 5} more
+                  </span>
+                )}
               </div>
             </div>
-          ))}
+            <div className="pt-3 mt-3 border-t">
+              <Link to="/categories" className="text-xs text-blue-500 hover:underline">
+                Manage Categories
+              </Link>
+            </div>
+          </div>
         </div>
-        {products.length > 4 && (
-          <Link to="/products" className="view-all">
-            View All Products
-          </Link>
+
+        {/* Low Stock Products */}
+        {stats.lowStock > 0 && (
+          <div className="mt-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-medium">Low Stock Products</h3>
+              <Link to="/products">
+                <button className="text-sm text-blue-500 hover:underline">View All</button>
+              </Link>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {products
+                .filter((product) => product.stock > 0 && product.stock < 10)
+                .slice(0, 8)
+                .map((product) => (
+                  <div key={product.id} className="bg-white rounded-lg shadow-md overflow-hidden">
+                    <div className="relative aspect-square">
+                      <img
+                        src={product.image || "/placeholder.svg"}
+                        alt={product.name}
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-semibold truncate">{product.name}</h3>
+                      <p className="text-sm text-gray-500 truncate">{product.category}</p>
+                      <div className="flex items-center justify-between mt-2">
+                        <div className="flex items-center gap-1">
+                          <span className="font-medium">${product.currentPrice}</span>
+                          {product.originalPrice > product.currentPrice && (
+                            <span className="text-sm line-through text-gray-500">${product.originalPrice}</span>
+                          )}
+                        </div>
+                        <span className="text-amber-500 text-sm font-medium">Stock: {product.stock}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
         )}
-      </div>
+
+        {/* Out of Stock Products */}
+        {stats.outOfStock > 0 && (
+          <div className="mt-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-medium">Out of Stock Products</h3>
+              <Link to="/products">
+                <button className="text-sm text-blue-500 hover:underline">View All</button>
+              </Link>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {products
+                .filter((product) => product.stock === 0)
+                .slice(0, 8)
+                .map((product) => (
+                  <div key={product.id} className="bg-white rounded-lg shadow-md overflow-hidden">
+                    <div className="relative aspect-square">
+                      <img
+                        src={product.image || "/placeholder.svg"}
+                        alt={product.name}
+                        className="absolute inset-0 w-full h-full object-cover opacity-70"
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-medium">
+                          Out of Stock
+                        </span>
+                      </div>
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-semibold truncate">{product.name}</h3>
+                      <p className="text-sm text-gray-500 truncate">{product.category}</p>
+                      <div className="flex items-center justify-between mt-2">
+                        <div className="flex items-center gap-1">
+                          <span className="font-medium">${product.currentPrice}</span>
+                          {product.originalPrice > product.currentPrice && (
+                            <span className="text-sm line-through text-gray-500">${product.originalPrice}</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <div className="border-t my-8"></div>
+
+      {/* Flash Sale Products Section */}
+      <section>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+          <h2 className="text-xl font-semibold">Flash Sale Products</h2>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/flashsale/add">
+              <button className="inline-flex items-center justify-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Flash Product
+              </button>
+            </Link>
+            <Link to="/flashsale">
+              <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                <Zap className="h-4 w-4 mr-2" />
+                Manage Flash Sale
+              </button>
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {/* Flash Sale Products Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Flash Sale Products</h3>
+              <Zap className="h-4 w-4 text-yellow-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{stats.flashTotalProducts}</div>
+              <p className="text-xs text-gray-500">{Object.keys(stats.flashCategories).length} categories</p>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <Link to="/flashsale" className="text-xs text-blue-500 hover:underline">
+                View Flash Sale Products
+              </Link>
+            </div>
+          </div>
+
+          {/* Flash Sale Low Stock Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Flash Sale Low Stock</h3>
+              <AlertTriangle className="h-4 w-4 text-amber-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{stats.flashLowStock}</div>
+              <p className="text-xs text-gray-500">Flash sale products with less than 10 items</p>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <Link to="/flashsale" className="text-xs text-blue-500 hover:underline">
+                Check Flash Sale Inventory
+              </Link>
+            </div>
+          </div>
+
+          {/* Flash Sale Out of Stock Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Flash Sale Out of Stock</h3>
+              <XCircle className="h-4 w-4 text-red-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{stats.flashOutOfStock}</div>
+              <p className="text-xs text-gray-500">Flash sale products with 0 items in stock</p>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <Link to="/flashsale" className="text-xs text-blue-500 hover:underline">
+                Manage Flash Sale Inventory
+              </Link>
+            </div>
+          </div>
+
+          {/* Flash Sale Categories Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Flash Sale Categories</h3>
+              <Tag className="h-4 w-4 text-yellow-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{Object.keys(stats.flashCategories).length}</div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {Object.keys(stats.flashCategories)
+                  .slice(0, 5)
+                  .map((category) => (
+                    <span
+                      key={category}
+                      className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold"
+                    >
+                      {category} ({stats.flashCategories[category]})
+                    </span>
+                  ))}
+                {Object.keys(stats.flashCategories).length > 5 && (
+                  <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold">
+                    +{Object.keys(stats.flashCategories).length - 5} more
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <Link to="/categories" className="text-xs text-blue-500 hover:underline">
+                Manage Categories
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="border-t my-8"></div>
+
+      {/* Order Status Section */}
+      <section>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+          <h2 className="text-xl font-semibold">Order Status</h2>
+          <Link to="/orders">
+            <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+              <ShoppingCart className="h-4 w-4 mr-2" />
+              Manage Orders
+            </button>
+          </Link>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
+          {/* Pending Orders Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Pending</h3>
+              <Clock className="h-4 w-4 text-blue-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{stats.ordersByStatus.Pending}</div>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <p className="text-xs text-gray-500">Awaiting processing</p>
+            </div>
+          </div>
+
+          {/* Processing Orders Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Processing</h3>
+              <ShoppingCart className="h-4 w-4 text-purple-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{stats.ordersByStatus.Processing}</div>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <p className="text-xs text-gray-500">Currently being processed</p>
+            </div>
+          </div>
+
+          {/* Shipped Orders Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Shipped</h3>
+              <Truck className="h-4 w-4 text-amber-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{stats.ordersByStatus.Shipped}</div>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <p className="text-xs text-gray-500">On the way to customer</p>
+            </div>
+          </div>
+
+          {/* Delivered Orders Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Delivered</h3>
+              <CheckCircle className="h-4 w-4 text-green-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{stats.ordersByStatus.Delivered}</div>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <p className="text-xs text-gray-500">Successfully delivered</p>
+            </div>
+          </div>
+
+          {/* Cancelled Orders Card */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Cancelled</h3>
+              <XCircle className="h-4 w-4 text-red-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{stats.ordersByStatus.Cancelled}</div>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <p className="text-xs text-gray-500">Order has been cancelled</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="border-t my-8"></div>
+
+      {/* Carousel Section */}
+      <section>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+          <h2 className="text-xl font-semibold">Carousel Images</h2>
+          <Link to="/carousel">
+            <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+              <Settings className="h-4 w-4 mr-2" />
+              Manage Carousel
+            </button>
+          </Link>
+        </div>
+
+        {carouselImages.length > 0 ? (
+          <div className="bg-white rounded-lg shadow-md p-4 max-w-[500px] mx-auto">
+            <div className="relative">
+              <div className="overflow-hidden rounded-lg">
+                <div
+                  className="flex transition-transform duration-300 ease-in-out"
+                  style={{ transform: `translateX(-${activeCarouselIndex * 100}%)` }}
+                >
+                  {carouselImages.map((image) => (
+                    <div key={image.id} className="min-w-full">
+                      <div className="p-1">
+                        <div className="bg-white rounded-lg overflow-hidden">
+                          <div className="aspect-video flex items-center justify-center">
+                            <img
+                              src={image.url || "/placeholder.svg"}
+                              alt={image.title || "Carousel image"}
+                              className="rounded-md object-cover w-1/2 h-full"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {carouselImages.length > 1 && (
+                <>
+                  <button
+                    onClick={prevCarouselSlide}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-md hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    aria-label="Previous slide"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M15 18l-6-6 6-6" />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={nextCarouselSlide}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-md hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    aria-label="Next slide"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M9 18l6-6-6-6" />
+                    </svg>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="bg-white rounded-lg shadow-md p-6 max-w-[500px] mx-auto">
+            <div className="flex flex-col items-center justify-center">
+              <ImageIcon className="h-12 w-12 text-gray-400 mb-2" />
+              <p className="text-gray-500">No carousel images found</p>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <div className="border-t my-8"></div>
+
+      {/* Tax Settings Section */}
+      <section>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+          <h2 className="text-xl font-semibold">Tax Settings</h2>
+          <Link to="/tax">
+            <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+              <Percent className="h-4 w-4 mr-2" />
+              Manage Tax
+            </button>
+          </Link>
+        </div>
+
+        <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="flex flex-row items-center justify-between pb-2">
+            <h3 className="text-sm font-medium text-gray-700">Current Tax Rate</h3>
+            <Percent className="h-4 w-4 text-gray-500" />
+          </div>
+          <div className="py-2">
+            <div className="text-2xl font-bold">{taxValue}%</div>
+            <p className="text-xs text-gray-500">Applied to all orders</p>
+          </div>
+          <div className="pt-3 mt-3 border-t">
+            <Link to="/tax" className="text-xs text-blue-500 hover:underline">
+              Update Tax Settings
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }
-
-export default Dashboard

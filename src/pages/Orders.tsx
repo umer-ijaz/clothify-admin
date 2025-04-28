@@ -18,6 +18,7 @@ import { Pagination } from "../components/Pagination";
 import { OrderDetailsModal } from "../components/OrderDetailModal";
 import { LoadingState } from "../components/LoadingState";
 import { ErrorState } from "../components/ErrorState";
+import { ShoppingCart } from "lucide-react";
 
 const OrdersPage = () => {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -63,8 +64,8 @@ const OrdersPage = () => {
       await updateOrderStatus(orderId, userId, newStatus);
 
       // Update the orders state with the new status
-      setOrders((prevOrders:any) =>
-        prevOrders.map((order:any) =>
+      setOrders((prevOrders: any) =>
+        prevOrders.map((order: any) =>
           order.id === orderId
             ? {
                 ...order,
@@ -156,14 +157,21 @@ const OrdersPage = () => {
     setSelectedOrder(null);
   };
 
-  if (loading) return <LoadingState />;
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-lg font-medium">Loading orders...</div>
+      </div>
+    );
+  }
   if (error) return <ErrorState message={error} />;
 
   return (
     <div className="max-w-5xl mx-auto">
-      <h1 className="mt-6 mb-6 text-2xl font-bold text-gray-800">
-        Order Management
-      </h1>
+      <div className="flex items-center">
+        <ShoppingCart className="h-6 w-6 mr-2 text-blue-600 mt-10 mb-10" />
+        <h1 className="text-2xl font-bold tracking-tight">Order Management</h1>
+      </div>
       {/* Filters */}
       <OrderFilters
         searchTerm={searchTerm}

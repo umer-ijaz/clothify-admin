@@ -17,7 +17,7 @@ function Sidebar() {
   }
 
   return (
-    <div className="sidebar">
+    <div className="sidebar overflow-y-auto">
       <div className="sidebar-header">
         <h2>Product Admin</h2>
       </div>
