@@ -22,6 +22,10 @@ import ServicePage from "./pages/Services";
 import AboutUs from "./pages/AboutUs";
 import Categories from "./pages/Categories";
 import ProductDetailPage from "./pages/ProductDetailPage"; // Import the new page component
+import HomeServiceManagement from "./pages/homeService";
+import HomeServiceList from "./components/HomeServiceList";
+import HomeServiceEdit from "./components/HomeServiceEdit";
+import HomeServiceForm from "./components/HomeServiceForm";
 
 function App() {
   const { currentUser, loading } = useAuth();
@@ -98,6 +102,12 @@ function App() {
               }
             />
             <Route
+              path="/homeService"
+              element={
+                currentUser ? <HomeServiceManagement /> : <Navigate to="/login" />
+              }
+            />
+            <Route
               path="/categories"
               element={
                 currentUser ? <Categories /> : <Navigate to="/login" />
@@ -109,6 +119,10 @@ function App() {
                 currentUser ? <FlashsaleForm /> : <Navigate to="/login" />
               }
             />
+            <Route path="/home-services" element={<HomeServiceManagement />} />
+        <Route path="/home-service/add" element={<HomeServiceForm />} />
+        <Route path="/home-service/list" element={<HomeServiceList />} />
+        <Route path="/home-service/edit/:id" element={<HomeServiceEdit />} />
             <Route
               path="/flashsale/edit/:id"
               element={

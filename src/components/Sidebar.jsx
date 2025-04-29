@@ -17,7 +17,7 @@ function Sidebar() {
   }
 
   return (
-    <div className="sidebar overflow-y-auto">
+    <div className="overflow-y-auto sidebar">
       <div className="sidebar-header">
         <h2>Product Admin</h2>
       </div>
@@ -83,6 +83,13 @@ function Sidebar() {
         >
           <FaEdit className="w-5 h-5 nav-icon" />
           <span>About Us</span>
+        </Link>
+        <Link
+          to="/homeService"
+          className={`nav-item ${isActive("/homeService") || location.pathname.includes("/homeService/") ? "active" : ""}`}
+        >
+          <FaCogs className="w-5 h-5 nav-icon" />
+          <span>Home Services</span>
         </Link>
       </nav>
 
