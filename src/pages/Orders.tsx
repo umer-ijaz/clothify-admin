@@ -16,7 +16,6 @@ import { OrderFilters } from "../components/OrderFilters";
 import { ItemsPerPageSelector } from "../components/ItemPerPageSelector";
 import { Pagination } from "../components/Pagination";
 import { OrderDetailsModal } from "../components/OrderDetailModal";
-import { LoadingState } from "../components/LoadingState";
 import { ErrorState } from "../components/ErrorState";
 import { ShoppingCart } from "lucide-react";
 
@@ -69,7 +68,7 @@ const OrdersPage = () => {
           order.id === orderId
             ? {
                 ...order,
-                status: { status: newStatus },
+                status: newStatus, // Change from { status: newStatus } to just newStatus
               }
             : order
         )
@@ -79,10 +78,7 @@ const OrdersPage = () => {
       if (selectedOrder && selectedOrder.id === orderId) {
         setSelectedOrder({
           ...selectedOrder,
-          paymentDetails: {
-            ...selectedOrder.paymentDetails,
-            status: newStatus,
-          },
+          status: newStatus,
         });
       }
 
@@ -102,16 +98,26 @@ const OrdersPage = () => {
 
   // Get unique statuses for filter dropdown
   const uniqueStatuses = useMemo(() => {
-    const statuses = orders.map((order) => order.paymentDetails.status);
-    return [...new Set(statuses)];
+    const statuses = orders.map((order) =>
+      typeof order.status === "object" && order.status !== null
+        ? order.status.status
+        : order.status
+    );
+    return [...new Set(statuses)].filter(Boolean);
   }, [orders]);
 
   // Filter and search orders
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
       // Apply status filter
-      if (statusFilter && order.status !== statusFilter) {
-        return false;
+      if (statusFilter) {
+        const orderStatus =
+          typeof order.status === "object" && order.status !== null
+            ? order.status.status
+            : order.status;
+        if (orderStatus !== statusFilter) {
+          return false;
+        }
       }
 
       // Apply city filter
@@ -167,7 +173,7 @@ const OrdersPage = () => {
   if (error) return <ErrorState message={error} />;
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="max-w-6xl mx-auto">
       <div className="flex items-center">
         <ShoppingCart className="w-6 h-6 mt-10 mb-10 mr-2 text-blue-600" />
         <h1 className="text-2xl font-bold tracking-tight">Order Management</h1>

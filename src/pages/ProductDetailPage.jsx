@@ -71,14 +71,10 @@ function ProductDetailPage({ isFlashSale = false }) {
 
   if (loading) {
     return (
-      <div className="container px-4 py-6 mx-auto">
-        <div className="flex flex-col items-center justify-center min-h-[400px]">
-          <Loader2 className="w-12 h-12 mb-4 text-blue-600 animate-spin" />
-          <h2 className="text-xl font-medium text-gray-700">Loading product details...</h2>
-          <p className="mt-2 text-gray-500">Please wait while we fetch the product information</p>
-        </div>
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-lg font-medium">Loading categories...</div>
       </div>
-    )
+    );
   }
 
   if (error) {
