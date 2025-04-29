@@ -69,7 +69,7 @@ const OrdersPage = () => {
           order.id === orderId
             ? {
                 ...order,
-                paymentDetails: { ...order.paymentDetails, status: newStatus },
+                status: { status: newStatus },
               }
             : order
         )

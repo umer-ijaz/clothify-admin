@@ -346,7 +346,7 @@ export const OrderDetailsModal = ({
                 onStatusChange(
                   order.id,
                   order.userId,
-                  order.paymentDetails?.status as OrderStatus
+                  order.status as OrderStatus
                 );
                 onClose();
               }}
