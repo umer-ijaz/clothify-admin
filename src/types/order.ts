@@ -35,6 +35,7 @@ export interface Order {
     paymentMethod: string;
   };
   subtotal: number;
+  status:string;
   tax: number;
   total: number;
 }

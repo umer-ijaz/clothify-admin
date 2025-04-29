@@ -99,7 +99,7 @@ export const OrdersTable = ({
                   </td>
                   <td className="w-auto px-6 py-4">
                     <OrderStatusBadge
-                      status={order.paymentDetails?.status as OrderStatus}
+                      status={order?.status as OrderStatus}
                       onStatusChange={(newStatus) =>
                         onStatusChange(order.id, order.userId, newStatus)
                       }

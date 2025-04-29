@@ -114,7 +114,7 @@ export default function Dashboard() {
         }
 
         ordersData.forEach((order) => {
-          const status = order?.paymentDetails?.status
+          const status = order?.status
           if (status && ordersByStatus.hasOwnProperty(status)) {
             ordersByStatus[status]++
           }
@@ -166,31 +166,31 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="container mx-auto py-6 space-y-8 px-4">
-      <div className="flex justify-between items-center">
+    <div className="container px-4 py-6 mx-auto space-y-8">
+      <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
       </div>
 
       {/* Regular Products Section */}
       <section>
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+        <div className="flex flex-col items-start justify-between gap-2 mb-4 sm:flex-row sm:items-center">
           <h2 className="text-xl font-semibold">Products</h2>
           <div className="flex flex-wrap gap-2">
             <Link to="/products/add">
               <button className="inline-flex items-center justify-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="w-4 h-4 mr-2" />
                 Add Product
               </button>
             </Link>
             <Link to="/products">
               <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
-                <Package className="h-4 w-4 mr-2" />
+                <Package className="w-4 h-4 mr-2" />
                 Manage Products
               </button>
             </Link>
             <Link to="/categories">
               <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
-                <Tag className="h-4 w-4 mr-2" />
+                <Tag className="w-4 h-4 mr-2" />
                 Categories
               </button>
             </Link>
@@ -199,10 +199,10 @@ export default function Dashboard() {
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {/* Total Products Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Total Products</h3>
-              <Package className="h-4 w-4 text-gray-500" />
+              <Package className="w-4 h-4 text-gray-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{stats.totalProducts}</div>
@@ -216,10 +216,10 @@ export default function Dashboard() {
           </div>
 
           {/* Low Stock Items Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Low Stock Items</h3>
-              <AlertTriangle className="h-4 w-4 text-amber-500" />
+              <AlertTriangle className="w-4 h-4 text-amber-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{stats.lowStock}</div>
@@ -233,10 +233,10 @@ export default function Dashboard() {
           </div>
 
           {/* Out of Stock Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Out of Stock</h3>
-              <XCircle className="h-4 w-4 text-red-500" />
+              <XCircle className="w-4 h-4 text-red-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{stats.outOfStock}</div>
@@ -250,14 +250,14 @@ export default function Dashboard() {
           </div>
 
           {/* Product Categories Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Product Categories</h3>
-              <Tag className="h-4 w-4 text-gray-500" />
+              <Tag className="w-4 h-4 text-gray-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{Object.keys(stats.categories).length}</div>
-              <div className="mt-2 flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1 mt-2">
                 {Object.keys(stats.categories)
                   .slice(0, 5)
                   .map((category) => (
@@ -286,7 +286,7 @@ export default function Dashboard() {
         {/* Low Stock Products */}
         {stats.lowStock > 0 && (
           <div className="mt-6">
-            <div className="flex justify-between items-center mb-4">
+            <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-medium">Low Stock Products</h3>
               <Link to="/products">
                 <button className="text-sm text-blue-500 hover:underline">View All</button>
@@ -297,12 +297,12 @@ export default function Dashboard() {
                 .filter((product) => product.stock > 0 && product.stock < 10)
                 .slice(0, 8)
                 .map((product) => (
-                  <div key={product.id} className="bg-white rounded-lg shadow-md overflow-hidden">
+                  <div key={product.id} className="overflow-hidden bg-white rounded-lg shadow-md">
                     <div className="relative aspect-square">
                       <img
                         src={product.image || "/placeholder.svg"}
                         alt={product.name}
-                        className="absolute inset-0 w-full h-full object-cover"
+                        className="absolute inset-0 object-cover w-full h-full"
                       />
                     </div>
                     <div className="p-4">
@@ -312,10 +312,10 @@ export default function Dashboard() {
                         <div className="flex items-center gap-1">
                           <span className="font-medium">${product.currentPrice}</span>
                           {product.originalPrice > product.currentPrice && (
-                            <span className="text-sm line-through text-gray-500">${product.originalPrice}</span>
+                            <span className="text-sm text-gray-500 line-through">${product.originalPrice}</span>
                           )}
                         </div>
-                        <span className="text-amber-500 text-sm font-medium">Stock: {product.stock}</span>
+                        <span className="text-sm font-medium text-amber-500">Stock: {product.stock}</span>
                       </div>
                     </div>
                   </div>
@@ -327,7 +327,7 @@ export default function Dashboard() {
         {/* Out of Stock Products */}
         {stats.outOfStock > 0 && (
           <div className="mt-6">
-            <div className="flex justify-between items-center mb-4">
+            <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-medium">Out of Stock Products</h3>
               <Link to="/products">
                 <button className="text-sm text-blue-500 hover:underline">View All</button>
@@ -338,15 +338,15 @@ export default function Dashboard() {
                 .filter((product) => product.stock === 0)
                 .slice(0, 8)
                 .map((product) => (
-                  <div key={product.id} className="bg-white rounded-lg shadow-md overflow-hidden">
+                  <div key={product.id} className="overflow-hidden bg-white rounded-lg shadow-md">
                     <div className="relative aspect-square">
                       <img
                         src={product.image || "/placeholder.svg"}
                         alt={product.name}
-                        className="absolute inset-0 w-full h-full object-cover opacity-70"
+                        className="absolute inset-0 object-cover w-full h-full opacity-70"
                       />
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-medium">
+                        <span className="px-3 py-1 text-sm font-medium text-white bg-red-500 rounded-full">
                           Out of Stock
                         </span>
                       </div>
@@ -358,7 +358,7 @@ export default function Dashboard() {
                         <div className="flex items-center gap-1">
                           <span className="font-medium">${product.currentPrice}</span>
                           {product.originalPrice > product.currentPrice && (
-                            <span className="text-sm line-through text-gray-500">${product.originalPrice}</span>
+                            <span className="text-sm text-gray-500 line-through">${product.originalPrice}</span>
                           )}
                         </div>
                       </div>
@@ -370,22 +370,22 @@ export default function Dashboard() {
         )}
       </section>
 
-      <div className="border-t my-8"></div>
+      <div className="my-8 border-t"></div>
 
       {/* Flash Sale Products Section */}
       <section>
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+        <div className="flex flex-col items-start justify-between gap-2 mb-4 sm:flex-row sm:items-center">
           <h2 className="text-xl font-semibold">Flash Sale Products</h2>
           <div className="flex flex-wrap gap-2">
             <Link to="/flashsale/add">
               <button className="inline-flex items-center justify-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="w-4 h-4 mr-2" />
                 Add Flash Product
               </button>
             </Link>
             <Link to="/flashsale">
               <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
-                <Zap className="h-4 w-4 mr-2" />
+                <Zap className="w-4 h-4 mr-2" />
                 Manage Flash Sale
               </button>
             </Link>
@@ -394,10 +394,10 @@ export default function Dashboard() {
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {/* Flash Sale Products Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Flash Sale Products</h3>
-              <Zap className="h-4 w-4 text-yellow-500" />
+              <Zap className="w-4 h-4 text-yellow-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{stats.flashTotalProducts}</div>
@@ -411,10 +411,10 @@ export default function Dashboard() {
           </div>
 
           {/* Flash Sale Low Stock Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Flash Sale Low Stock</h3>
-              <AlertTriangle className="h-4 w-4 text-amber-500" />
+              <AlertTriangle className="w-4 h-4 text-amber-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{stats.flashLowStock}</div>
@@ -428,10 +428,10 @@ export default function Dashboard() {
           </div>
 
           {/* Flash Sale Out of Stock Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Flash Sale Out of Stock</h3>
-              <XCircle className="h-4 w-4 text-red-500" />
+              <XCircle className="w-4 h-4 text-red-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{stats.flashOutOfStock}</div>
@@ -445,14 +445,14 @@ export default function Dashboard() {
           </div>
 
           {/* Flash Sale Categories Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Flash Sale Categories</h3>
-              <Tag className="h-4 w-4 text-yellow-500" />
+              <Tag className="w-4 h-4 text-yellow-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{Object.keys(stats.flashCategories).length}</div>
-              <div className="mt-2 flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1 mt-2">
                 {Object.keys(stats.flashCategories)
                   .slice(0, 5)
                   .map((category) => (
@@ -479,15 +479,15 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <div className="border-t my-8"></div>
+      <div className="my-8 border-t"></div>
 
       {/* Order Status Section */}
       <section>
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+        <div className="flex flex-col items-start justify-between gap-2 mb-4 sm:flex-row sm:items-center">
           <h2 className="text-xl font-semibold">Order Status</h2>
           <Link to="/orders">
             <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
-              <ShoppingCart className="h-4 w-4 mr-2" />
+              <ShoppingCart className="w-4 h-4 mr-2" />
               Manage Orders
             </button>
           </Link>
@@ -495,10 +495,10 @@ export default function Dashboard() {
 
         <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
           {/* Pending Orders Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Pending</h3>
-              <Clock className="h-4 w-4 text-blue-500" />
+              <Clock className="w-4 h-4 text-blue-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{stats.ordersByStatus.Pending}</div>
@@ -509,10 +509,10 @@ export default function Dashboard() {
           </div>
 
           {/* Processing Orders Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Processing</h3>
-              <ShoppingCart className="h-4 w-4 text-purple-500" />
+              <ShoppingCart className="w-4 h-4 text-purple-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{stats.ordersByStatus.Processing}</div>
@@ -523,10 +523,10 @@ export default function Dashboard() {
           </div>
 
           {/* Shipped Orders Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Shipped</h3>
-              <Truck className="h-4 w-4 text-amber-500" />
+              <Truck className="w-4 h-4 text-amber-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{stats.ordersByStatus.Shipped}</div>
@@ -537,10 +537,10 @@ export default function Dashboard() {
           </div>
 
           {/* Delivered Orders Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Delivered</h3>
-              <CheckCircle className="h-4 w-4 text-green-500" />
+              <CheckCircle className="w-4 h-4 text-green-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{stats.ordersByStatus.Delivered}</div>
@@ -551,10 +551,10 @@ export default function Dashboard() {
           </div>
 
           {/* Cancelled Orders Card */}
-          <div className="bg-white rounded-lg shadow-md p-4">
+          <div className="p-4 bg-white rounded-lg shadow-md">
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-sm font-medium text-gray-700">Cancelled</h3>
-              <XCircle className="h-4 w-4 text-red-500" />
+              <XCircle className="w-4 h-4 text-red-500" />
             </div>
             <div className="py-2">
               <div className="text-2xl font-bold">{stats.ordersByStatus.Cancelled}</div>
@@ -566,15 +566,15 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <div className="border-t my-8"></div>
+      <div className="my-8 border-t"></div>
 
       {/* Carousel Section */}
       <section>
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+        <div className="flex flex-col items-start justify-between gap-2 mb-4 sm:flex-row sm:items-center">
           <h2 className="text-xl font-semibold">Carousel Images</h2>
           <Link to="/carousel">
             <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
-              <Settings className="h-4 w-4 mr-2" />
+              <Settings className="w-4 h-4 mr-2" />
               Manage Carousel
             </button>
           </Link>
@@ -591,12 +591,12 @@ export default function Dashboard() {
                   {carouselImages.map((image) => (
                     <div key={image.id} className="min-w-full">
                       <div className="p-1">
-                        <div className="bg-white rounded-lg overflow-hidden">
-                          <div className="aspect-video flex items-center justify-center">
+                        <div className="overflow-hidden bg-white rounded-lg">
+                          <div className="flex items-center justify-center aspect-video">
                             <img
                               src={image.url || "/placeholder.svg"}
                               alt={image.title || "Carousel image"}
-                              className="rounded-md object-cover w-1/2 h-full"
+                              className="object-cover w-1/2 h-full rounded-md"
                             />
                           </div>
                         </div>
@@ -610,7 +610,7 @@ export default function Dashboard() {
                 <>
                   <button
                     onClick={prevCarouselSlide}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-md hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="absolute p-2 -translate-y-1/2 bg-white rounded-full shadow-md left-2 top-1/2 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     aria-label="Previous slide"
                   >
                     <svg
@@ -629,7 +629,7 @@ export default function Dashboard() {
                   </button>
                   <button
                     onClick={nextCarouselSlide}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-md hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="absolute p-2 -translate-y-1/2 bg-white rounded-full shadow-md right-2 top-1/2 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     aria-label="Next slide"
                   >
                     <svg
@@ -653,31 +653,31 @@ export default function Dashboard() {
         ) : (
           <div className="bg-white rounded-lg shadow-md p-6 max-w-[500px] mx-auto">
             <div className="flex flex-col items-center justify-center">
-              <ImageIcon className="h-12 w-12 text-gray-400 mb-2" />
+              <ImageIcon className="w-12 h-12 mb-2 text-gray-400" />
               <p className="text-gray-500">No carousel images found</p>
             </div>
           </div>
         )}
       </section>
 
-      <div className="border-t my-8"></div>
+      <div className="my-8 border-t"></div>
 
       {/* Tax Settings Section */}
       <section>
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+        <div className="flex flex-col items-start justify-between gap-2 mb-4 sm:flex-row sm:items-center">
           <h2 className="text-xl font-semibold">Tax Settings</h2>
           <Link to="/tax">
             <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
-              <Percent className="h-4 w-4 mr-2" />
+              <Percent className="w-4 h-4 mr-2" />
               Manage Tax
             </button>
           </Link>
         </div>
 
-        <div className="bg-white rounded-lg shadow-md p-4">
+        <div className="p-4 bg-white rounded-lg shadow-md">
           <div className="flex flex-row items-center justify-between pb-2">
             <h3 className="text-sm font-medium text-gray-700">Current Tax Rate</h3>
-            <Percent className="h-4 w-4 text-gray-500" />
+            <Percent className="w-4 h-4 text-gray-500" />
           </div>
           <div className="py-2">
             <div className="text-2xl font-bold">{taxValue}%</div>
