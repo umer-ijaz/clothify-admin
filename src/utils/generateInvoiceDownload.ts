@@ -37,6 +37,8 @@ const generateInvoicePDF = ({
   const logoHeight = 20;
   const logoX = pageWidth - 40;
   const logoY = 10;
+  const hexId = orderData.id; // e.g., "1A3F"
+  const octalId = parseInt(hexId, 16).toString(8);
 
   // Add the logo image
   // Note: You need to provide a valid image URL or base64 string
@@ -71,7 +73,7 @@ const generateInvoicePDF = ({
   doc.text(`Date: ${currentDate}`, 20, 65);
   doc.setFontSize(10);
   doc.setTextColor(100, 100, 100);
-  doc.text(`Order #: ${orderData.id}`, 100, 58);
+  doc.text(`Order #: ${orderData.id}`, 105, 58);
 
   // Horizontal line
   doc.setDrawColor(220, 38, 38);

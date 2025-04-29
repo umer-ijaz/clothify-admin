@@ -485,7 +485,7 @@ export default function Dashboard() {
       <section>
         <div className="flex flex-col items-start justify-between gap-2 mb-4 sm:flex-row sm:items-center">
           <h2 className="text-xl font-semibold">Order Status</h2>
-          <Link to="/orders">
+          <Link to="/order">
             <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
               <ShoppingCart className="w-4 h-4 mr-2" />
               Manage Orders

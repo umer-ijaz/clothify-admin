@@ -100,7 +100,7 @@ const OrdersPage = () => {
   const uniqueStatuses = useMemo(() => {
     const statuses = orders.map((order) =>
       typeof order.status === "object" && order.status !== null
-        ? order.status.status
+        ? order.status
         : order.status
     );
     return [...new Set(statuses)].filter(Boolean);
@@ -113,7 +113,7 @@ const OrdersPage = () => {
       if (statusFilter) {
         const orderStatus =
           typeof order.status === "object" && order.status !== null
-            ? order.status.status
+            ? order.status
             : order.status;
         if (orderStatus !== statusFilter) {
           return false;
