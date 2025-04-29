@@ -93,7 +93,9 @@ const generateInvoicePDF = ({
   doc.setTextColor(100, 100, 100);
   doc.setFont("helvetica", "normal");
   doc.text(`${orderData.customerInfo.name}`, 20, 95);
-  doc.text(`${orderData.customerInfo.address}`, 20, 102);
+  const addressLines = orderData.customerInfo.address.split(", ");
+  doc.text(addressLines[0], 20, 102);
+  doc.text(addressLines[1] || "", 20, 106);
   doc.text(`${orderData.customerInfo.city}`, 20, 109);
   doc.text(`Phone: ${orderData.customerInfo.phone}`, 20, 116);
   doc.text(`Email: ${orderData.customerInfo.email}`, 20, 123);
