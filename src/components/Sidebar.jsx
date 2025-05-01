@@ -6,6 +6,9 @@ import "../styles/Sidebar.css"
 import { FaEdit, FaImages, FaPeopleCarry } from 'react-icons/fa';
 import { FaClipboardList, FaCogs, FaBolt } from "react-icons/fa";
 import { TbTax } from "react-icons/tb";
+import {
+  Layout,
+} from "lucide-react";
 
 
 function Sidebar() {
@@ -90,6 +93,13 @@ function Sidebar() {
         >
           <FaCogs className="w-5 h-5 nav-icon" />
           <span>Home Services</span>
+        </Link>
+        <Link
+          to="/footer"
+          className={`nav-item ${isActive("/footer") || location.pathname.includes("/footer/") ? "active" : ""}`}
+        >
+          <Layout className="w-5 h-5 nav-icon" />
+          <span>Footer Info</span>
         </Link>
       </nav>
 

@@ -1,5 +1,5 @@
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
-import { doc, setDoc, collection, getDocs, deleteDoc } from "firebase/firestore";
+import { doc, setDoc, collection, getDocs, deleteDoc ,addDoc , updateDoc} from "firebase/firestore";
 import { storage, db } from "./config";
 import { v4 as uuidv4 } from "uuid";
 
@@ -56,3 +56,75 @@ export const deleteCarouselImageData = async (id) => {
     throw error;
   }
 };
+
+export const getCarouselTitle = async () => {
+  try {
+    const carouselTitleCollection = collection(db, "carouseltitle")
+    const snapshot = await getDocs(carouselTitleCollection)
+
+    if (snapshot.empty) {
+      return null
+    }
+
+    // Return the first document (there should only be one)
+    const doc = snapshot.docs[0]
+    return {
+      id: doc.id,
+      title: doc.data().title || "",
+      subtitle: doc.data().subtitle || "",
+    }
+  } catch (error) {
+    console.error("Error fetching carousel title:", error)
+    throw error
+  }
+}
+
+// Save new carousel title to Firestore
+export const saveCarouselTitle = async (title, subtitle) => {
+  try {
+    // First check if a title already exists
+    const existingTitle = await getCarouselTitle()
+
+    if (existingTitle) {
+      // Update existing title instead of creating a new one
+      return await updateCarouselTitle(existingTitle.id, title, subtitle)
+    }
+
+    // Create new title document
+    const docRef = await addDoc(collection(db, "carouseltitle"), {
+      title,
+      subtitle,
+      createdAt: new Date(),
+    })
+
+    return {
+      id: docRef.id,
+      title,
+      subtitle,
+    }
+  } catch (error) {
+    console.error("Error saving carousel title:", error)
+    throw error
+  }
+}
+
+// Update existing carousel title in Firestore
+export const updateCarouselTitle = async (id, title, subtitle)=> {
+  try {
+    const docRef = doc(db, "carouseltitle", id)
+    await updateDoc(docRef, {
+      title,
+      subtitle,
+      updatedAt: new Date(),
+    })
+
+    return {
+      id,
+      title,
+      subtitle,
+    }
+  } catch (error) {
+    console.error("Error updating carousel title:", error)
+    throw error
+  }
+}

@@ -26,6 +26,7 @@ import HomeServiceManagement from "./pages/homeService";
 import HomeServiceList from "./components/HomeServiceList";
 import HomeServiceEdit from "./components/HomeServiceEdit";
 import HomeServiceForm from "./components/HomeServiceForm";
+import FooterInfo from "./pages/FooterInfo";
 
 function App() {
   const { currentUser, loading } = useAuth();
@@ -58,6 +59,10 @@ function App() {
             <Route
               path="/products"
               element={currentUser ? <ProductList /> : <Navigate to="/login" />}
+            />
+            <Route
+              path="/footer"
+              element={currentUser ? <FooterInfo /> : <Navigate to="/login" />}
             />
             <Route
               path="/products/add"

@@ -10,6 +10,7 @@ import {
   deleteCarouselImageData,
 } from "../firebase/carouselService";
 import { v4 as uuidv4 } from "uuid";
+import CarouselTitle from "../components/carouselTitle";
 import {
   Loader2,
   Upload,
@@ -95,22 +96,23 @@ const Carousel = () => {
   };
 
   return (
-    <div className="container mx-auto py-6 px-4">
+    <div className="container px-4 py-6 mx-auto">
       <div className="flex items-center mb-6">
-        <ImageIcon className="h-6 w-6 mr-2 text-blue-600" />
+        <ImageIcon className="w-6 h-6 mr-2 text-blue-600" />
         <h1 className="text-2xl font-bold tracking-tight">Carousel Manager</h1>
       </div>
+      <CarouselTitle/>
 
       {/* Upload Section */}
-      <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+      <div className="p-6 mb-6 bg-white rounded-lg shadow-md">
         <div className="flex items-center mb-4">
-          <Upload className="h-5 w-5 mr-2 text-blue-600" />
+          <Upload className="w-5 h-5 mr-2 text-blue-600" />
           <h2 className="text-lg font-medium">Upload New Image</h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block mb-2 text-sm font-medium text-gray-700">
               Image Preview
             </label>
             <div
@@ -127,33 +129,33 @@ const Carousel = () => {
               />
               <label
                 htmlFor="carousel-image-upload"
-                className="w-full h-full flex flex-col items-center justify-center cursor-pointer"
+                className="flex flex-col items-center justify-center w-full h-full cursor-pointer"
               >
                 {preview ? (
                   <div className="relative w-full h-full">
                     <img
                       src={preview || "/placeholder.svg"}
                       alt="Preview"
-                      className="w-full h-full object-contain"
+                      className="object-contain w-full h-full"
                     />
                     <button
                       onClick={(e) => {
                         e.preventDefault();
                         setFile(null);
                       }}
-                      className="absolute top-2 right-2 bg-white rounded-full p-1 shadow-sm hover:bg-gray-100"
+                      className="absolute p-1 bg-white rounded-full shadow-sm top-2 right-2 hover:bg-gray-100"
                       aria-label="Remove image"
                     >
-                      <X className="h-4 w-4 text-gray-600" />
+                      <X className="w-4 h-4 text-gray-600" />
                     </button>
                   </div>
                 ) : (
                   <div className="text-center">
-                    <ImageIcon className="mx-auto h-12 w-12 text-gray-400" />
+                    <ImageIcon className="w-12 h-12 mx-auto text-gray-400" />
                     <p className="mt-2 text-sm text-gray-500">
                       Click to select an image
                     </p>
-                    <p className="text-xs text-gray-400 mt-1">
+                    <p className="mt-1 text-xs text-gray-400">
                       PNG, JPG, GIF up to 10MB
                     </p>
                   </div>
@@ -166,7 +168,7 @@ const Carousel = () => {
             <div className="mb-4">
               <label
                 htmlFor="image-title"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="block mb-1 text-sm font-medium text-gray-700"
               >
                 Image Title (Optional)
               </label>
@@ -176,16 +178,16 @@ const Carousel = () => {
                 value={imageTitle}
                 onChange={(e) => setImageTitle(e.target.value)}
                 placeholder="Enter a title for this image"
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
 
             {file && (
-              <div className="bg-blue-50 rounded-md p-4 mb-4">
-                <h3 className="text-sm font-medium text-blue-800 mb-2">
+              <div className="p-4 mb-4 rounded-md bg-blue-50">
+                <h3 className="mb-2 text-sm font-medium text-blue-800">
                   File Information
                 </h3>
-                <p className="text-sm text-blue-700 mb-1">
+                <p className="mb-1 text-sm text-blue-700">
                   <span className="font-medium">Name:</span> {file.name}
                 </p>
                 <p className="text-sm text-blue-700">
@@ -206,12 +208,12 @@ const Carousel = () => {
             >
               {uploading ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   Uploading...
                 </>
               ) : (
                 <>
-                  <Upload className="h-4 w-4 mr-2" />
+                  <Upload className="w-4 h-4 mr-2" />
                   Upload Image
                 </>
               )}
@@ -221,24 +223,24 @@ const Carousel = () => {
       </div>
 
       {/* Image Grid */}
-      <div className="bg-white rounded-lg shadow-md overflow-hidden">
+      <div className="overflow-hidden bg-white rounded-lg shadow-md">
         <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-          <h2 className="text-lg font-medium flex items-center">
-            <ImageIcon className="h-5 w-5 mr-2 text-blue-600" />
+          <h2 className="flex items-center text-lg font-medium">
+            <ImageIcon className="w-5 h-5 mr-2 text-blue-600" />
             Carousel Images
           </h2>
         </div>
 
         <div className="p-6">
           {loading ? (
-            <div className="text-center py-12">
-              <Loader2 className="h-8 w-8 mx-auto text-blue-500 animate-spin mb-4" />
+            <div className="py-12 text-center">
+              <Loader2 className="w-8 h-8 mx-auto mb-4 text-blue-500 animate-spin" />
               <p className="text-gray-500">Loading images...</p>
             </div>
           ) : images.length === 0 ? (
-            <div className="text-center py-12">
-              <AlertTriangle className="h-12 w-12 mx-auto text-amber-500 mb-4" />
-              <p className="text-gray-500 text-lg mb-2">
+            <div className="py-12 text-center">
+              <AlertTriangle className="w-12 h-12 mx-auto mb-4 text-amber-500" />
+              <p className="mb-2 text-lg text-gray-500">
                 No carousel images found
               </p>
               <p className="text-gray-400">
@@ -246,17 +248,17 @@ const Carousel = () => {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {images.map(({ id, url, title }) => (
                 <div
                   key={id}
-                  className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+                  className="overflow-hidden transition-shadow bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md"
                 >
-                  <div className="aspect-video relative flex justify-center items-center">
+                  <div className="relative flex items-center justify-center aspect-video">
                     <img
                       src={url || "/placeholder.svg"}
                       alt={title || "Carousel image"}
-                      className="w-1/2 h-full object-cover"
+                      className="object-cover w-1/2 h-full"
                     />
                   </div>
                   <div className="p-4">
@@ -266,14 +268,14 @@ const Carousel = () => {
                           onClick={() => handleDelete(id, url)}
                           className="flex-1 inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-red-600 text-xs font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1"
                         >
-                          <Trash2 className="h-3 w-3 mr-1" />
+                          <Trash2 className="w-3 h-3 mr-1" />
                           Confirm
                         </button>
                         <button
                           onClick={() => setDeleteConfirm(null)}
                           className="flex-1 inline-flex items-center justify-center px-3 py-1.5 rounded-md border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
                         >
-                          <X className="h-3 w-3 mr-1" />
+                          <X className="w-3 h-3 mr-1" />
                           Cancel
                         </button>
                       </div>
@@ -282,7 +284,7 @@ const Carousel = () => {
                         onClick={() => setDeleteConfirm(id)}
                         className="w-full inline-flex items-center justify-center px-3 py-1.5 rounded-md bg-gray-100 text-xs font-medium text-gray-700 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-1"
                       >
-                        <Trash2 className="h-3 w-3 mr-1" />
+                        <Trash2 className="w-3 h-3 mr-1" />
                         Delete
                       </button>
                     )}
