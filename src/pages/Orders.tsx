@@ -173,7 +173,7 @@ const OrdersPage = () => {
   if (error) return <ErrorState message={error} />;
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-5xl mx-auto">
       <div className="flex items-center">
         <ShoppingCart className="w-6 h-6 mt-10 mb-10 mr-2 text-blue-600" />
         <h1 className="text-2xl font-bold tracking-tight">Order Management</h1>
