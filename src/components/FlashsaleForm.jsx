@@ -4,7 +4,13 @@ import { useState, useEffect } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { addFlashProduct, updateFlashProduct, getFlashProduct } from "../firebase/flashproductService"
 import { getCategories } from "../firebase/categoryService"
-import { Package, ImageIcon, Tag, ListPlus, Save, X, ArrowLeft, Plus } from "lucide-react"
+import { Package, Save, X, ArrowLeft } from "lucide-react" // Removed unused icons
+import generateProductId from "../utils/generateCustomIdForProductsAndFlashProducts"
+// Import the new sub-components
+import FlashsaleBasicInfo from "./flashsaleForm/FlashsaleBasicInfo"
+import FlashsaleImages from "./flashsaleForm/FlashsaleImages"
+import FlashsaleVariants from "./flashsaleForm/FlashsaleVariants"
+import FlashsaleDetails from "./flashsaleForm/FlashsaleDetails"
 
 function FlashsaleForm() {
   const { id } = useParams()
@@ -15,6 +21,7 @@ function FlashsaleForm() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
   const [categories, setCategories] = useState([])
+  const [productId, setProductId] = useState("")
 
   const [formData, setFormData] = useState({
     name: "",
@@ -47,24 +54,29 @@ function FlashsaleForm() {
   const [newColorName, setNewColorName] = useState("")
   const [newColorHex, setNewColorHex] = useState("#000000")
 
+  // --- Effects ---
   useEffect(() => {
+    // ... fetchCategoriesData logic ...
     const fetchCategoriesData = async () => {
       try {
         const categoriesData = await getCategories()
         setCategories(categoriesData)
       } catch (error) {
         console.error("Error fetching categories:", error)
+        setError("Failed to load categories.")
       }
     }
-
     fetchCategoriesData()
 
     if (isEditMode) {
+      // ... fetchProduct logic ...
       const fetchProduct = async () => {
         try {
+          setLoading(true)
           const product = await getFlashProduct(id)
-
-          setFormData({
+          if (product.productId) setProductId(product.productId)
+          else setProductId(product.id) // Fallback
+          setFormData({ /* ... set form data ... */
             name: product.name || "",
             category: product.category || "",
             currentPrice: product.currentPrice || "",
@@ -82,14 +94,8 @@ function FlashsaleForm() {
             material: product.material || "",
             features: product.features || [],
           })
-
-          if (product.image) {
-            setMainImagePreview(product.image)
-          }
-
-          if (product.images && product.images.length > 0) {
-            setAdditionalImagePreviews(product.images)
-          }
+          if (product.image) setMainImagePreview(product.image)
+          if (product.images) setAdditionalImagePreviews(product.images)
         } catch (error) {
           console.error("Error fetching product:", error)
           setError("Failed to load product data")
@@ -97,30 +103,34 @@ function FlashsaleForm() {
           setLoading(false)
         }
       }
-
       fetchProduct()
     } else {
       setLoading(false)
     }
   }, [id, isEditMode])
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target
+  useEffect(() => {
+    // ... generateProductId logic ...
+    if (!isEditMode && formData.name) {
+      const newProductId = generateProductId(formData.name, "sale")
+      setProductId(newProductId)
+    }
+  }, [formData.name, isEditMode])
 
-    if (["currentPrice", "originalPrice", "discount", "stock"].includes(name)) {
-      setFormData({
-        ...formData,
-        [name]: value === "" ? "" : Number(value),
-      })
+  // --- Handlers ---
+  const handleInputChange = (e) => {
+    // ... handleInputChange logic ...
+    const { name, value } = e.target
+    const numericFields = ["currentPrice", "originalPrice", "stock"]
+    if (numericFields.includes(name)) {
+      setFormData((prev) => ({ ...prev, [name]: value === "" ? "" : Number(value) }))
     } else {
-      setFormData({
-        ...formData,
-        [name]: value,
-      })
+      setFormData((prev) => ({ ...prev, [name]: value }))
     }
   }
 
   const handleMainImageChange = (e) => {
+    // ... handleMainImageChange logic ...
     const file = e.target.files[0]
     if (file) {
       setMainImage(file)
@@ -129,143 +139,66 @@ function FlashsaleForm() {
   }
 
   const handleAdditionalImagesChange = (e) => {
+    // ... handleAdditionalImagesChange logic ...
     const files = Array.from(e.target.files)
     if (files.length > 0) {
-      setAdditionalImages([...additionalImages, ...files])
-
+      setAdditionalImages((prev) => [...prev, ...files])
       const newPreviews = files.map((file) => URL.createObjectURL(file))
-      setAdditionalImagePreviews([...additionalImagePreviews, ...newPreviews])
+      setAdditionalImagePreviews((prev) => [...prev, ...newPreviews])
     }
   }
 
   const removeAdditionalImage = (index) => {
-    const newImages = [...additionalImages]
-    const newPreviews = [...additionalImagePreviews]
-
-    newImages.splice(index, 1)
-    newPreviews.splice(index, 1)
-
-    setAdditionalImages(newImages)
-    setAdditionalImagePreviews(newPreviews)
+    // ... removeAdditionalImage logic ...
+    setAdditionalImages((prev) => prev.filter((_, i) => i !== index))
+    setAdditionalImagePreviews((prev) => prev.filter((_, i) => i !== index))
   }
 
-  const addSize = () => {
-    if (newSize && !formData.sizes.includes(newSize)) {
-      setFormData({
-        ...formData,
-        sizes: [...formData.sizes, newSize],
-      })
-      setNewSize("")
-    }
-  }
+  // --- Array Management Handlers ---
+  const addSize = () => { /* ... */ if (newSize && !formData.sizes.includes(newSize)) { setFormData((prev) => ({ ...prev, sizes: [...prev.sizes, newSize] })); setNewSize(""); } }
+  const removeSize = (sizeToRemove) => { /* ... */ setFormData((prev) => ({ ...prev, sizes: prev.sizes.filter((s) => s !== sizeToRemove) })) }
+  const addOutOfStockSize = () => { /* ... */ if (newOutOfStockSize && !formData.outOfStockSizes.includes(newOutOfStockSize)) { setFormData((prev) => ({ ...prev, outOfStockSizes: [...prev.outOfStockSizes, newOutOfStockSize] })); setNewOutOfStockSize(""); } }
+  const removeOutOfStockSize = (sizeToRemove) => { /* ... */ setFormData((prev) => ({ ...prev, outOfStockSizes: prev.outOfStockSizes.filter((s) => s !== sizeToRemove) })) }
+  const addColor = () => { /* ... */ if (newColorName && newColorHex) { const newColor = { name: newColorName, hex: newColorHex }; if (!formData.colors.some(c => c.name.toLowerCase() === newColorName.toLowerCase())) { setFormData((prev) => ({ ...prev, colors: [...prev.colors, newColor] })); setNewColorName(""); setNewColorHex("#000000"); } else { console.warn("Color name already exists"); } } }
+  const removeColor = (indexToRemove) => { /* ... */ setFormData((prev) => ({ ...prev, colors: prev.colors.filter((_, i) => i !== indexToRemove) })) }
+  const addFeature = () => { /* ... */ if (newFeature && !formData.features.includes(newFeature)) { setFormData((prev) => ({ ...prev, features: [...prev.features, newFeature] })); setNewFeature(""); } }
+  const removeFeature = (featureToRemove) => { /* ... */ setFormData((prev) => ({ ...prev, features: prev.features.filter((f) => f !== featureToRemove) })) }
 
-  const removeSize = (size) => {
-    setFormData({
-      ...formData,
-      sizes: formData.sizes.filter((s) => s !== size),
-    })
-  }
-
-  const addOutOfStockSize = () => {
-    if (newOutOfStockSize && !formData.outOfStockSizes.includes(newOutOfStockSize)) {
-      setFormData({
-        ...formData,
-        outOfStockSizes: [...formData.outOfStockSizes, newOutOfStockSize],
-      })
-      setNewOutOfStockSize("")
-    }
-  }
-
-  const removeOutOfStockSize = (size) => {
-    setFormData({
-      ...formData,
-      outOfStockSizes: formData.outOfStockSizes.filter((s) => s !== size),
-    })
-  }
-
-  const addColor = () => {
-    if (newColorName && newColorHex) {
-      const newColor = {
-        name: newColorName,
-        hex: newColorHex,
-      }
-
-      setFormData({
-        ...formData,
-        colors: [...formData.colors, newColor],
-      })
-
-      setNewColorName("")
-      setNewColorHex("#000000")
-    }
-  }
-
-  const removeColor = (index) => {
-    const newColors = [...formData.colors]
-    newColors.splice(index, 1)
-
-    setFormData({
-      ...formData,
-      colors: newColors,
-    })
-  }
-
-  const addFeature = () => {
-    if (newFeature && !formData.features.includes(newFeature)) {
-      setFormData({
-        ...formData,
-        features: [...formData.features, newFeature],
-      })
-      setNewFeature("")
-    }
-  }
-
-  const removeFeature = (feature) => {
-    setFormData({
-      ...formData,
-      features: formData.features.filter((f) => f !== feature),
-    })
-  }
-
+  // --- Submit Handler ---
   const handleSubmit = async (e) => {
+    // ... handleSubmit logic ...
     e.preventDefault()
-
+    setSubmitting(true)
+    setError("")
     try {
-      setSubmitting(true)
-      setError("")
-
+      const calculatedDiscount = formData.originalPrice && formData.currentPrice && formData.originalPrice > formData.currentPrice ? Number((formData.originalPrice - formData.currentPrice).toFixed(2)) : 0
       const productData = {
         ...formData,
+        discount: calculatedDiscount,
+        productId: productId,
         rating: formData.rating || 0,
         reviewsCount: formData.reviewsCount || 0,
         reviews: [],
+        image: mainImage || mainImagePreview || null,
+        images: [...additionalImagePreviews.filter(url => typeof url === 'string'), ...additionalImages]
       }
-
-      if (mainImage) {
-        productData.image = mainImage
-      } else if (mainImagePreview) {
-        productData.image = mainImagePreview
-      }
-
-      if (additionalImages.length > 0 || additionalImagePreviews.length > 0) {
-        productData.images = [...additionalImagePreviews.filter((url) => typeof url === "string"), ...additionalImages]
-      }
-
+      console.log("Submitting Flash Sale Product Data:", productData)
       if (isEditMode) {
         await updateFlashProduct(id, productData)
       } else {
+        if (!productData.productId) throw new Error("Product ID is missing.")
         await addFlashProduct(productData)
       }
-
       navigate("/flashsale")
     } catch (error) {
-      console.error("Error saving product:", error)
-      setError("Failed to save product: " + error.message)
+      console.error("Error saving flash sale product:", error)
+      setError(`Failed to save flash sale product: ${error.message}`)
     } finally {
       setSubmitting(false)
     }
   }
 
+  // --- Render ---
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -276,12 +209,9 @@ function FlashsaleForm() {
 
   return (
     <div className="container mx-auto py-6 px-4">
+      {/* Header */}
       <div className="flex items-center mb-6">
-        <button
-          onClick={() => navigate("/flashsale")}
-          className="mr-4 p-2 rounded-full hover:bg-gray-100 transition-colors"
-          aria-label="Back to flash sale products"
-        >
+        <button onClick={() => navigate("/flashsale")} className="mr-4 p-2 rounded-full hover:bg-gray-100 transition-colors" aria-label="Back to flash sale products">
           <ArrowLeft className="h-5 w-5" />
         </button>
         <h1 className="text-2xl font-bold flex items-center">
@@ -290,520 +220,69 @@ function FlashsaleForm() {
         </h1>
       </div>
 
+      {/* Error Display */}
       {error && (
         <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-md">
           <div className="flex">
-            <div className="flex-shrink-0">
-              <X className="h-5 w-5 text-red-500" />
-            </div>
-            <div className="ml-3">
-              <p className="text-sm text-red-700">{error}</p>
-            </div>
+            <div className="flex-shrink-0"><X className="h-5 w-5 text-red-500" /></div>
+            <div className="ml-3"><p className="text-sm text-red-700">{error}</p></div>
           </div>
         </div>
       )}
 
+      {/* Form using Sub-components */}
       <form onSubmit={handleSubmit}>
-        {/* Basic Information */}
-        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <div className="flex items-center mb-4">
-            <Package className="h-5 w-5 mr-2 text-blue-600" />
-            <h2 className="text-lg font-medium">Basic Information</h2>
-          </div>
+        <FlashsaleBasicInfo
+          formData={formData}
+          productId={productId}
+          categories={categories}
+          handleInputChange={handleInputChange}
+          isEditMode={isEditMode}
+        />
 
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-                  Product Name*
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
+        <FlashsaleImages
+          mainImage={mainImage}
+          mainImagePreview={mainImagePreview}
+          additionalImages={additionalImages}
+          additionalImagePreviews={additionalImagePreviews}
+          handleMainImageChange={handleMainImageChange}
+          handleAdditionalImagesChange={handleAdditionalImagesChange}
+          removeAdditionalImage={removeAdditionalImage}
+        />
 
-              <div>
-                <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-1">
-                  Category*
-                </label>
-                <select
-                  id="category"
-                  name="category"
-                  value={formData.category}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="">Select Category</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.data.title.toLowerCase()}>
-                      {category.data.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+        <FlashsaleVariants
+          formData={formData}
+          newSize={newSize}
+          setNewSize={setNewSize}
+          addSize={addSize}
+          removeSize={removeSize}
+          newOutOfStockSize={newOutOfStockSize}
+          setNewOutOfStockSize={setNewOutOfStockSize}
+          addOutOfStockSize={addOutOfStockSize}
+          removeOutOfStockSize={removeOutOfStockSize}
+          newColorName={newColorName}
+          setNewColorName={setNewColorName}
+          newColorHex={newColorHex}
+          setNewColorHex={setNewColorHex}
+          addColor={addColor}
+          removeColor={removeColor}
+        />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="currentPrice" className="block text-sm font-medium text-gray-700 mb-1">
-                  Current Price ($)*
-                </label>
-                <input
-                  type="number"
-                  id="currentPrice"
-                  name="currentPrice"
-                  value={formData.currentPrice}
-                  onChange={handleInputChange}
-                  min="0"
-                  step="0.01"
-                  required
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="originalPrice" className="block text-sm font-medium text-gray-700 mb-1">
-                  Original Price ($)
-                </label>
-                <input
-                  type="number"
-                  id="originalPrice"
-                  name="originalPrice"
-                  value={formData.originalPrice}
-                  onChange={handleInputChange}
-                  min="0"
-                  step="0.01"
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="discount" className="block text-sm font-medium text-gray-700 mb-1">
-                  Discount ($)
-                </label>
-                <input
-                  type="number"
-                  id="discount"
-                  name="discount"
-                  value={formData.discount}
-                  onChange={handleInputChange}
-                  min="0"
-                  step="0.01"
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="stock" className="block text-sm font-medium text-gray-700 mb-1">
-                  Stock*
-                </label>
-                <input
-                  type="number"
-                  id="stock"
-                  name="stock"
-                  value={formData.stock}
-                  onChange={handleInputChange}
-                  min="0"
-                  required
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="brand" className="block text-sm font-medium text-gray-700 mb-1">
-                  Brand*
-                </label>
-                <input
-                  type="text"
-                  id="brand"
-                  name="brand"
-                  value={formData.brand}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="sku" className="block text-sm font-medium text-gray-700 mb-1">
-                  SKU*
-                </label>
-                <input
-                  type="text"
-                  id="sku"
-                  name="sku"
-                  value={formData.sku}
-                  onChange={handleInputChange}
-                  required
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Images */}
-        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <div className="flex items-center mb-4">
-            <ImageIcon className="h-5 w-5 mr-2 text-blue-600" />
-            <h2 className="text-lg font-medium">Images</h2>
-          </div>
-
-          <div className="space-y-6">
-            <div>
-              <label htmlFor="mainImage" className="block text-sm font-medium text-gray-700 mb-2">
-                Main Product Image*
-              </label>
-              <div className="flex items-center">
-                <input
-                  type="file"
-                  id="mainImage"
-                  accept="image/*"
-                  onChange={handleMainImageChange}
-                  className="hidden"
-                />
-                <label
-                  htmlFor="mainImage"
-                  className="cursor-pointer inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Choose File
-                </label>
-                <span className="ml-3 text-sm text-gray-500">
-                  {mainImage ? mainImage.name : mainImagePreview ? "Image selected" : "No file chosen"}
-                </span>
-              </div>
-              {mainImagePreview && (
-                <div className="mt-3 relative w-32 h-32 rounded-md overflow-hidden border border-gray-200">
-                  <img
-                    src={mainImagePreview || "/placeholder.svg"}
-                    alt="Main product"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label htmlFor="additionalImages" className="block text-sm font-medium text-gray-700 mb-2">
-                Additional Images
-              </label>
-              <div className="flex items-center">
-                <input
-                  type="file"
-                  id="additionalImages"
-                  accept="image/*"
-                  multiple
-                  onChange={handleAdditionalImagesChange}
-                  className="hidden"
-                />
-                <label
-                  htmlFor="additionalImages"
-                  className="cursor-pointer inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Choose Files
-                </label>
-                <span className="ml-3 text-sm text-gray-500">
-                  {additionalImages.length > 0 ? `${additionalImages.length} file(s) selected` : "No files chosen"}
-                </span>
-              </div>
-
-              {additionalImagePreviews.length > 0 && (
-                <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                  {additionalImagePreviews.map((preview, index) => (
-                    <div
-                      key={index}
-                      className="relative w-full aspect-square rounded-md overflow-hidden border border-gray-200"
-                    >
-                      <img
-                        src={preview || "/placeholder.svg"}
-                        alt={`Product view ${index + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeAdditionalImage(index)}
-                        className="absolute top-1 right-1 bg-white rounded-full p-1 shadow-sm hover:bg-gray-100"
-                        aria-label="Remove image"
-                      >
-                        <X className="h-4 w-4 text-gray-600" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Variants */}
-        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <div className="flex items-center mb-4">
-            <Tag className="h-5 w-5 mr-2 text-blue-600" />
-            <h2 className="text-lg font-medium">Variants</h2>
-          </div>
-
-          <div className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Sizes</label>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex-grow max-w-xs">
-                  <div className="flex rounded-md shadow-sm">
-                    <input
-                      type="text"
-                      value={newSize}
-                      onChange={(e) => setNewSize(e.target.value)}
-                      placeholder="Add product size (e.g. S, M, L)"
-                      className="flex-grow min-w-0 rounded-l-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                    <button
-                      type="button"
-                      onClick={addSize}
-                      className="inline-flex items-center px-3 py-2 rounded-r-md border border-l-0 border-gray-300 bg-gray-50 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      Add
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {formData.sizes.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {formData.sizes.map((size, index) => (
-                    <div
-                      key={index}
-                      className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-sm font-medium text-blue-700"
-                    >
-                      {size}
-                      <button
-                        type="button"
-                        onClick={() => removeSize(size)}
-                        className="ml-1.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-blue-400 hover:bg-blue-200 hover:text-blue-600 focus:outline-none focus:bg-blue-500 focus:text-white"
-                      >
-                        <span className="sr-only">Remove size</span>
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Out of Stock Sizes</label>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex-grow max-w-xs">
-                  <div className="flex rounded-md shadow-sm">
-                    <input
-                      type="text"
-                      value={newOutOfStockSize}
-                      onChange={(e) => setNewOutOfStockSize(e.target.value)}
-                      placeholder="Add out of stock size"
-                      className="flex-grow min-w-0 rounded-l-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                    <button
-                      type="button"
-                      onClick={addOutOfStockSize}
-                      className="inline-flex items-center px-3 py-2 rounded-r-md border border-l-0 border-gray-300 bg-gray-50 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      Add
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {formData.outOfStockSizes.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {formData.outOfStockSizes.map((size, index) => (
-                    <div
-                      key={index}
-                      className="inline-flex items-center rounded-full bg-red-50 px-3 py-1 text-sm font-medium text-red-700"
-                    >
-                      {size}
-                      <button
-                        type="button"
-                        onClick={() => removeOutOfStockSize(size)}
-                        className="ml-1.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-red-400 hover:bg-red-200 hover:text-red-600 focus:outline-none focus:bg-red-500 focus:text-white"
-                      >
-                        <span className="sr-only">Remove {size}</span>
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Colors</label>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex-grow max-w-md">
-                  <div className="flex rounded-md shadow-sm">
-                    <input
-                      type="text"
-                      value={newColorName}
-                      onChange={(e) => setNewColorName(e.target.value)}
-                      placeholder="Color name (e.g. Red)"
-                      className="flex-grow min-w-0 rounded-l-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                    <div className="relative flex items-center border-t border-b border-gray-300 bg-white px-2">
-                      <input
-                        type="color"
-                        value={newColorHex}
-                        onChange={(e) => setNewColorHex(e.target.value)}
-                        className="w-8 h-8 cursor-pointer border-0 p-0 bg-transparent"
-                        aria-label="Select color"
-                      />
-                      <span className="ml-1 text-xs text-gray-500 hidden sm:inline">{newColorHex}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={addColor}
-                      className="inline-flex items-center px-3 py-2 rounded-r-md border border-l-0 border-gray-300 bg-gray-50 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      Add
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {formData.colors.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {formData.colors.map((color, index) => (
-                    <div
-                      key={index}
-                      className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-800"
-                    >
-                      <span
-                        className="mr-1.5 h-4 w-4 rounded-full border border-gray-300"
-                        style={{ backgroundColor: color.hex }}
-                      ></span>
-                      {color.name}
-                      <button
-                        type="button"
-                        onClick={() => removeColor(index)}
-                        className="ml-1.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-gray-200 hover:text-gray-600 focus:outline-none focus:bg-gray-500 focus:text-white"
-                      >
-                        <span className="sr-only">Remove {color.name}</span>
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Product Details */}
-        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <div className="flex items-center mb-4">
-            <ListPlus className="h-5 w-5 mr-2 text-blue-600" />
-            <h2 className="text-lg font-medium">Product Details</h2>
-          </div>
-
-          <div className="space-y-6">
-            <div>
-              <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
-                Description*
-              </label>
-              <textarea
-                id="description"
-                name="description"
-                value={formData.description}
-                onChange={handleInputChange}
-                rows="4"
-                required
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              ></textarea>
-            </div>
-
-            <div>
-              <label htmlFor="material" className="block text-sm font-medium text-gray-700 mb-1">
-                Material
-              </label>
-              <input
-                type="text"
-                id="material"
-                name="material"
-                value={formData.material}
-                onChange={handleInputChange}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Features</label>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex-grow max-w-xs">
-                  <div className="flex rounded-md shadow-sm">
-                    <input
-                      type="text"
-                      value={newFeature}
-                      onChange={(e) => setNewFeature(e.target.value)}
-                      placeholder="Add product feature"
-                      className="flex-grow min-w-0 rounded-l-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
-                    <button
-                      type="button"
-                      onClick={addFeature}
-                      className="inline-flex items-center px-3 py-2 rounded-r-md border border-l-0 border-gray-300 bg-gray-50 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      Add
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {formData.features.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {formData.features.map((feature, index) => (
-                    <div
-                      key={index}
-                      className="inline-flex items-center rounded-full bg-green-50 px-3 py-1 text-sm font-medium text-green-700"
-                    >
-                      {feature}
-                      <button
-                        type="button"
-                        onClick={() => removeFeature(feature)}
-                        className="ml-1.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-green-400 hover:bg-green-200 hover:text-green-600 focus:outline-none focus:bg-green-500 focus:text-white"
-                      >
-                        <span className="sr-only">Remove {feature}</span>
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        <FlashsaleDetails
+          formData={formData}
+          handleInputChange={handleInputChange}
+          newFeature={newFeature}
+          setNewFeature={setNewFeature}
+          addFeature={addFeature}
+          removeFeature={removeFeature}
+        />
 
         {/* Form Actions */}
-        <div className="flex justify-end space-x-3">
-          <button
-            type="button"
-            onClick={() => navigate("/flashsale")}
-            disabled={submitting}
-            className="px-4 py-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-          >
+        <div className="flex justify-end space-x-3 mt-6">
+          <button type="button" onClick={() => navigate("/flashsale")} disabled={submitting} className="px-4 py-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center px-4 py-2 rounded-md bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-          >
+          <button type="submit" disabled={submitting || loading} className="inline-flex items-center px-4 py-2 rounded-md bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed">
             <Save className="h-4 w-4 mr-2" />
             {submitting ? "Saving..." : isEditMode ? "Update Flash Sale Product" : "Add Flash Sale Product"}
           </button>

@@ -9,6 +9,7 @@ import {
   deleteDoc,
   query,
   orderBy,
+  setDoc,
 } from "firebase/firestore";
 import {
   ref,
@@ -46,16 +47,27 @@ export const getCategories = async (id) => {
 
 // Get a single product
 export const getProduct = async (id) => {
-  const docRef = doc(db, "products", id);
-  const docSnap = await getDoc(docRef);
-
-  if (docSnap.exists()) {
-    return {
-      id: docSnap.id,
-      ...docSnap.data(),
-    };
-  } else {
-    throw new Error("Product not found");
+  try {
+    const docRef = doc(db, "products", id);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      return {
+        id: docSnap.id, // This will be the productId
+        ...docSnap.data(),
+      };
+    } else {
+      // If not found by ID, try to find by productId field
+      // This is useful for backwards compatibility
+      try {
+        const product = await getProductByCustomId(id);
+        return product;
+      } catch (error) {
+        throw new Error("Product not found");
+      }
+    }
+  } catch (error) {
+    console.error(`Error fetching product ${id}:`, error);
+    throw error;
   }
 };
 
@@ -90,114 +102,152 @@ export const uploadProductImage = async (file) => {
 
 // Add a new product
 export const addProduct = async (productData) => {
-  const imagePromises = [];
+  try {
+    // Handle image uploads first
+    let imageUrl = productData.image;
 
-  if (productData.image instanceof File) {
-    imagePromises.push(
-      uploadProductImage(productData.image).then((url) => {
-        productData.image = url;
-      })
-    );
+    // If productData.image is a File object, upload it first
+    if (productData.image instanceof File) {
+      imageUrl = await uploadProductImage(productData.image);
+    }
+
+    // Handle additional images (if any)
+    let additionalImages = [];
+    if (productData.images && productData.images.length > 0) {
+      const imagePromises = productData.images.map(async (image) => {
+        if (image instanceof File) {
+          return await uploadProductImage(image);
+        }
+        return image; // If it's already a URL string, keep it as is
+      });
+
+      additionalImages = await Promise.all(imagePromises);
+    }
+
+    // Generate productId if not provided
+    if (!productData.productId) {
+      const cleanName = productData.name
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9-]/g, "");
+
+      const namePrefix = cleanName || "product";
+      const randomNum = Math.floor(10000 + Math.random() * 10000);
+      productData.productId = `${namePrefix}-${randomNum}`;
+    }
+
+    // Create the cleaned product data without File objects
+    const cleanedProductData = {
+      ...productData,
+      image: imageUrl,
+      images: additionalImages,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    // Add to Firestore using productId as document ID
+    const productRef = doc(db, "products", productData.productId);
+    await setDoc(productRef, cleanedProductData);
+
+    return {
+      id: productData.productId, // Return the productId as the document id
+      ...cleanedProductData,
+    };
+  } catch (error) {
+    console.error("Error adding product:", error);
+    throw error;
   }
-
-  if (productData.images && productData.images.length > 0) {
-    const imageUploadPromises = productData.images.map(async (image) => {
-      if (image instanceof File) {
-        const url = await uploadProductImage(image);
-        return url;
-      }
-      return image;
-    });
-
-    imagePromises.push(
-      Promise.all(imageUploadPromises).then((urls) => {
-        productData.images = urls;
-      })
-    );
-  }
-
-  await Promise.all(imagePromises);
-
-  const docRef = await addDoc(productsCollection, {
-    ...productData,
-    createdAt: new Date(),
-  });
-
-  return docRef.id;
 };
 
 // Update a product
 export const updateProduct = async (id, productData) => {
-  const docRef = doc(db, "products", id);
+  try {
+    // Because we're now using productId as the document ID,
+    // id should be the productId. But it could be the old firebase ID
+    // if we're updating an old product.
+    let productRef;
 
-  const imagePromises = [];
+    // Check if the id is the same as productId or we need to determine the correct doc reference
+    if (id === productData.productId) {
+      productRef = doc(db, "products", id);
+    } else {
+      // If we're dealing with old data with firebase-generated IDs
+      productRef = doc(db, "products", id);
 
-  if (productData.image instanceof File) {
-    imagePromises.push(
-      uploadProductImage(productData.image).then((url) => {
-        productData.image = url;
-      })
-    );
-  }
+      // You could migrate old products to use productId as doc ID here if needed
+      // But that's a more complex operation that would need careful handling
+    }
 
-  if (productData.images && productData.images.length > 0) {
-    const imageUploadPromises = productData.images.map(async (image) => {
-      if (image instanceof File) {
-        const url = await uploadProductImage(image);
-        return url;
-      }
-      return image;
+    // Process images if they are File objects
+    if (productData.image instanceof File) {
+      const imageUrl = await uploadProductImage(productData.image);
+      productData.image = imageUrl;
+    }
+
+    if (productData.images && productData.images.length) {
+      const imagePromises = productData.images.map(async (image) => {
+        if (image instanceof File) {
+          return await uploadProductImage(image);
+        }
+        return image; // If it's already a URL, keep it
+      });
+
+      productData.images = await Promise.all(imagePromises);
+    }
+
+    // Add updatedAt timestamp
+    await updateDoc(productRef, {
+      ...productData,
+      updatedAt: new Date().toISOString(),
     });
 
-    imagePromises.push(
-      Promise.all(imageUploadPromises).then((urls) => {
-        productData.images = urls;
-      })
-    );
+    return {
+      id, // Return the id that was passed in
+      ...productData,
+    };
+  } catch (error) {
+    console.error(`Error updating product ${id}:`, error);
+    throw error;
   }
-
-  await Promise.all(imagePromises);
-
-  await updateDoc(docRef, {
-    ...productData,
-    updatedAt: new Date(),
-  });
-
-  return id;
 };
 
 // Delete a product
 export const deleteProduct = async (id) => {
-  const product = await getProduct(id);
+  try {
+    // Get the product to delete its images
+    const product = await getProduct(id);
 
-  if (
-    product.image &&
-    product.image.startsWith("https://firebasestorage.googleapis.com")
-  ) {
-    try {
-      const imageRef = ref(storage, product.image);
-      await deleteObject(imageRef);
-    } catch (error) {
-      console.error("Error deleting main image:", error);
+    // Delete main image if exists
+    if (product.image) {
+      try {
+        const imageRef = ref(storage, product.image);
+        await deleteObject(imageRef);
+      } catch (imageError) {
+        console.error("Error deleting main image:", imageError);
+        // Continue with deletion even if image deletion fails
+      }
     }
-  }
 
-  if (product.images && product.images.length > 0) {
-    const deletePromises = product.images.map(async (imageUrl) => {
-      if (imageUrl.startsWith("https://firebasestorage.googleapis.com")) {
+    // Delete additional images if exist
+    if (product.images && product.images.length) {
+      for (const imageUrl of product.images) {
         try {
           const imageRef = ref(storage, imageUrl);
           await deleteObject(imageRef);
-        } catch (error) {
-          console.error("Error deleting image:", error);
+        } catch (imageError) {
+          console.error("Error deleting additional image:", imageError);
+          // Continue with deletion even if image deletion fails
         }
       }
-    });
+    }
 
-    await Promise.all(deletePromises);
+    // Delete the product document (now using productId as document ID)
+    await deleteDoc(doc(db, "products", id));
+
+    return id;
+  } catch (error) {
+    console.error(`Error deleting product ${id}:`, error);
+    throw error;
   }
-
-  await deleteDoc(doc(db, "products", id));
-
-  return id;
 };
