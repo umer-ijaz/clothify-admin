@@ -8,6 +8,7 @@ import { FaClipboardList, FaCogs, FaBolt } from "react-icons/fa";
 import { TbTax } from "react-icons/tb";
 import {
   Layout,
+  Truck,
 } from "lucide-react";
 
 
@@ -100,6 +101,13 @@ function Sidebar() {
         >
           <Layout className="w-5 h-5 nav-icon" />
           <span>Footer Info</span>
+        </Link>
+        <Link
+          to="/delivery-warranty"
+          className={`nav-item ${isActive("/delivery-warranty") ? "active" : ""}`}
+        >
+          <Truck className="w-5 h-5 nav-icon" />
+          <span>Delivery & Warranty</span>
         </Link>
       </nav>
 

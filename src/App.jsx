@@ -27,6 +27,7 @@ import HomeServiceList from "./components/HomeServiceList";
 import HomeServiceEdit from "./components/HomeServiceEdit";
 import HomeServiceForm from "./components/HomeServiceForm";
 import FooterInfo from "./pages/FooterInfo";
+import DeliveryWarrantySettings from "./components/DeliveryWarrantySettings"; // Import the new component
 
 function App() {
   const { currentUser, loading } = useAuth();
@@ -125,9 +126,9 @@ function App() {
               }
             />
             <Route path="/home-services" element={<HomeServiceManagement />} />
-        <Route path="/home-service/add" element={<HomeServiceForm />} />
-        <Route path="/home-service/list" element={<HomeServiceList />} />
-        <Route path="/home-service/edit/:id" element={<HomeServiceEdit />} />
+            <Route path="/home-service/add" element={<HomeServiceForm />} />
+            <Route path="/home-service/list" element={<HomeServiceList />} />
+            <Route path="/home-service/edit/:id" element={<HomeServiceEdit />} />
             <Route
               path="/flashsale/edit/:id"
               element={
@@ -142,6 +143,12 @@ function App() {
                 ) : (
                   <Navigate to="/login" />
                 )
+              }
+            />
+            <Route
+              path="/delivery-warranty"
+              element={
+                currentUser ? <DeliveryWarrantySettings /> : <Navigate to="/login" />
               }
             />
           </Routes>
