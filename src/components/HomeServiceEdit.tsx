@@ -1,102 +1,114 @@
-"use client"
+"use client";
 
-import { useState, useEffect, useRef } from "react"
-import { useNavigate, useParams } from "react-router-dom"
-import { getHomeService, updateHomeService } from "../firebase/homeServiceService"
-import { Package, ImageIcon, Save, X, ArrowLeft, Plus, FileText, Hash } from "lucide-react"
+import { useState, useEffect, useRef } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  getHomeService,
+  updateHomeService,
+} from "../firebase/homeServiceService";
+import {
+  Package,
+  ImageIcon,
+  Save,
+  X,
+  ArrowLeft,
+  Plus,
+  FileText,
+  Hash,
+} from "lucide-react";
 
 function HomeServiceEdit() {
-  const { id } = useParams()
-  const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState("")
-  const [success, setSuccess] = useState("")
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const [formData, setFormData] = useState({
     serviceName: "",
     serviceContent: "",
     serviceNumber: "",
-  })
+  });
 
-  const [currentImageUrl, setCurrentImageUrl] = useState("")
-  const [serviceImage, setServiceImage] = useState(null)
-  const [imagePreview, setImagePreview] = useState("")
-  const fileInputRef = useRef(null)
+  const [currentImageUrl, setCurrentImageUrl] = useState("");
+  const [serviceImage, setServiceImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (id) {
-      fetchServiceData()
+      fetchServiceData();
     } else {
-      setLoading(false)
-      setError("Service ID is required")
+      setLoading(false);
+      setError("Service ID is required");
     }
-  }, [id])
+  }, [id]);
 
   const fetchServiceData = async () => {
     try {
-      const service = await getHomeService(id)
+      const service = await getHomeService(id);
 
       setFormData({
         serviceName: service.name || "",
         serviceContent: service.content || "",
         serviceNumber: service.number || "",
-      })
+      });
 
-      setCurrentImageUrl(service.imageUrl || "")
-      setImagePreview(service.imageUrl || "")
+      setCurrentImageUrl(service.imageUrl || "");
+      setImagePreview(service.imageUrl || "");
     } catch (error) {
-      console.error("Error fetching service:", error)
-      setError("Failed to load service data")
+      console.error("Error fetching service:", error);
+      setError("Failed to load service data");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleInputChange = (e) => {
-    const { name, value } = e.target
+    const { name, value } = e.target;
     setFormData({
       ...formData,
       [name]: value,
-    })
-  }
+    });
+  };
 
   const handleImageChange = (e) => {
-    const file = e.target.files[0]
+    const file = e.target.files[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
-        setError("Image size should be less than 5MB")
-        return
+        setError("Image size should be less than 5MB");
+        return;
       }
 
-      setServiceImage(file)
-      setImagePreview(URL.createObjectURL(file))
+      setServiceImage(file);
+      setImagePreview(URL.createObjectURL(file));
     }
-  }
+  };
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
 
     try {
-      setSubmitting(true)
-      setError("")
-      setSuccess("")
+      setSubmitting(true);
+      setError("");
+      setSuccess("");
 
       // Validate form
       if (!formData.serviceName.trim()) {
-        throw new Error("Service name is required")
+        throw new Error("Service name is required");
       }
 
       if (!formData.serviceContent.trim()) {
-        throw new Error("Service content is required")
+        throw new Error("Service content is required");
       }
 
       if (!formData.serviceNumber.trim()) {
-        throw new Error("Service number is required")
+        throw new Error("Service number is required");
       }
 
       if (!currentImageUrl && !serviceImage) {
-        throw new Error("Service image is required")
+        throw new Error("Service image is required");
       }
 
       // Prepare service data
@@ -104,31 +116,31 @@ function HomeServiceEdit() {
         name: formData.serviceName,
         content: formData.serviceContent,
         number: formData.serviceNumber,
-      }
+      };
 
       // Update service in Firestore
-      await updateHomeService(id, serviceData, serviceImage)
+      await updateHomeService(id, serviceData, serviceImage);
 
-      setSuccess("Service updated successfully!")
+      setSuccess("Service updated successfully!");
 
       // Redirect after a short delay
       setTimeout(() => {
-        navigate("/home-services")
-      }, 1500)
+        navigate("/home-services");
+      }, 1500);
     } catch (error) {
-      console.error("Error updating service:", error)
-      setError(error.message || "Failed to update service")
+      console.error("Error updating service:", error);
+      setError(error.message || "Failed to update service");
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-lg font-medium">Loading service data...</div>
       </div>
-    )
+    );
   }
 
   return (
@@ -164,7 +176,11 @@ function HomeServiceEdit() {
         <div className="bg-green-50 border-l-4 border-green-500 p-4 mb-6 rounded-md">
           <div className="flex">
             <div className="flex-shrink-0">
-              <svg className="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+              <svg
+                className="h-5 w-5 text-green-500"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
                 <path
                   fillRule="evenodd"
                   d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
@@ -189,7 +205,10 @@ function HomeServiceEdit() {
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="serviceName" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="serviceName"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Service Name*
               </label>
               <input
@@ -205,7 +224,10 @@ function HomeServiceEdit() {
             </div>
 
             <div>
-              <label htmlFor="serviceContent" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="serviceContent"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Service Content*
               </label>
               <textarea
@@ -216,12 +238,15 @@ function HomeServiceEdit() {
                 required
                 rows={4}
                 placeholder="e.g. If you're located in the city, you have the convenient option to personally collect your order from our office."
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent white-space: pre-wrap"
               />
             </div>
 
             <div>
-              <label htmlFor="serviceNumber" className="block text-sm font-medium text-gray-700 mb-1">
+              <label
+                htmlFor="serviceNumber"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
                 Service Number*
               </label>
               <div className="flex items-center">
@@ -252,7 +277,10 @@ function HomeServiceEdit() {
           </div>
 
           <div>
-            <label htmlFor="serviceImage" className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="serviceImage"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               Update Image
             </label>
             <div className="flex items-center">
@@ -275,11 +303,15 @@ function HomeServiceEdit() {
                 {serviceImage ? serviceImage.name : "Keep current image"}
               </span>
             </div>
-            <p className="mt-1 text-xs text-gray-500">Recommended size: 50x50 pixels. Max file size: 5MB.</p>
+            <p className="mt-1 text-xs text-gray-500">
+              Recommended size: 50x50 pixels. Max file size: 5MB.
+            </p>
 
             {imagePreview && (
               <div className="mt-4">
-                <p className="text-sm font-medium text-gray-700 mb-2">Image Preview:</p>
+                <p className="text-sm font-medium text-gray-700 mb-2">
+                  Image Preview:
+                </p>
                 <div className="relative w-24 h-24 rounded-md overflow-hidden border border-gray-200">
                   <img
                     src={imagePreview || "/placeholder.svg"}
@@ -313,7 +345,7 @@ function HomeServiceEdit() {
         </div>
       </form>
     </div>
-  )
+  );
 }
 
-export default HomeServiceEdit
+export default HomeServiceEdit;

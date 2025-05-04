@@ -241,7 +241,7 @@ function DeliveryWarrantySettings() {
                   value={settings.personalPickup.description}
                   onChange={(e) => handleInputChange("personalPickup", "description", e.target.value)}
                   placeholder="e.g., You can conveniently pick up your order from our office."
-                  className="mt-1"
+                  className="mt-1 white-space: pre-wrap"
                   rows={3}
                 />
               </div>

@@ -81,7 +81,7 @@ const Home = () => {
             onChange={handleChange}
             required
             rows="4"
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"
+            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 white-space: pre-wrap"
           ></textarea>
         </div>
 

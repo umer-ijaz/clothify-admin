@@ -664,7 +664,7 @@ function AboutUsForm() {
                           handleStoryTextChange(index, e.target.value)
                         }
                         placeholder={`Paragraph ${index + 1}`}
-                        className="min-h-[100px] resize-y block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                        className="min-h-[100px] resize-y block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 white-space: pre-wrap"
                       />
                       <button
                         type="button"
@@ -786,7 +786,7 @@ function AboutUsForm() {
                       })
                     }
                     placeholder="The dedicated professionals behind our company..."
-                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y"
+                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y white-space: pre-wrap"
                   />
                 </div>
               </div>
@@ -874,7 +874,7 @@ function AboutUsForm() {
                                 updateTeamMember(index, "bio", e.target.value)
                               }
                               placeholder="A short biography"
-                              className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y"
+                              className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y white-space: pre-wrap"
                             />
                           </div>
                         </div>
@@ -996,7 +996,7 @@ function AboutUsForm() {
                       })
                     }
                     placeholder="These principles guide everything we do..."
-                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y"
+                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y white-space: pre-wrap"
                   />
                 </div>
               </div>
@@ -1060,7 +1060,7 @@ function AboutUsForm() {
                               )
                             }
                             placeholder="Value description"
-                            className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y"
+                            className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y white-space: pre-wrap"
                           />
                         </div>
                       </div>
@@ -1151,7 +1151,7 @@ function AboutUsForm() {
                       })
                     }
                     placeholder="We're committed to providing you with the best..."
-                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y"
+                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y white-space: pre-wrap"
                   />
                 </div>
               </div>
@@ -1219,7 +1219,7 @@ function AboutUsForm() {
                               )
                             }
                             placeholder="Reason description"
-                            className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y"
+                            className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y white-space: pre-wrap"
                           />
                         </div>
                       </div>
@@ -1475,7 +1475,7 @@ function AboutUsForm() {
                       updateCTASection("description", e.target.value)
                     }
                     placeholder="Join thousands of satisfied customers..."
-                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y"
+                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y white-space: pre-wrap"
                   />
                 </div>
 

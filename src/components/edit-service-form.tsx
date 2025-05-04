@@ -1,134 +1,163 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { useState } from "react"
-import { doc, updateDoc } from "firebase/firestore"
-import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage"
-import { Button } from "../../components/ui/button"
-import { Input } from "../../components/ui/input"
-import { Textarea } from "../../components/ui/textarea"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card"
-import { Label } from "../../components/ui/label"
-import { PlusCircle, X, ArrowLeft } from "lucide-react"
-import { db, storage } from "../firebase/config"
+import { useState } from "react";
+import { doc, updateDoc } from "firebase/firestore";
+import {
+  ref,
+  uploadBytes,
+  getDownloadURL,
+  deleteObject,
+} from "firebase/storage";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Textarea } from "../../components/ui/textarea";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../../components/ui/card";
+import { Label } from "../../components/ui/label";
+import { PlusCircle, X, ArrowLeft } from "lucide-react";
+import { db, storage } from "../firebase/config";
 
 interface Service {
-  id: string
-  name: string
-  details: string
-  mainImage: string
-  subImages: string[]
-  createdAt: any
+  id: string;
+  name: string;
+  details: string;
+  mainImage: string;
+  subImages: string[];
+  createdAt: any;
 }
 
 interface EditServiceFormProps {
-  service: Service
-  onServiceUpdated: () => void
-  onCancel: () => void
+  service: Service;
+  onServiceUpdated: () => void;
+  onCancel: () => void;
 }
 
-export default function EditServiceForm({ service, onServiceUpdated, onCancel }: EditServiceFormProps) {
-  const [serviceName, setServiceName] = useState(service.name)
-  const [serviceDetails, setServiceDetails] = useState(service.details)
-  const [mainImage, setMainImage] = useState<File | null>(null)
-  const [mainImagePreview, setMainImagePreview] = useState<string>(service.mainImage)
-  const [subImages, setSubImages] = useState<File[]>([])
-  const [subImagePreviews, setSubImagePreviews] = useState<string[]>(service.subImages)
-  const [existingSubImages, setExistingSubImages] = useState<string[]>(service.subImages)
-  const [isLoading, setIsLoading] = useState(false)
-  const [mainImageChanged, setMainImageChanged] = useState(false)
+export default function EditServiceForm({
+  service,
+  onServiceUpdated,
+  onCancel,
+}: EditServiceFormProps) {
+  const [serviceName, setServiceName] = useState(service.name);
+  const [serviceDetails, setServiceDetails] = useState(service.details);
+  const [mainImage, setMainImage] = useState<File | null>(null);
+  const [mainImagePreview, setMainImagePreview] = useState<string>(
+    service.mainImage
+  );
+  const [subImages, setSubImages] = useState<File[]>([]);
+  const [subImagePreviews, setSubImagePreviews] = useState<string[]>(
+    service.subImages
+  );
+  const [existingSubImages, setExistingSubImages] = useState<string[]>(
+    service.subImages
+  );
+  const [isLoading, setIsLoading] = useState(false);
+  const [mainImageChanged, setMainImageChanged] = useState(false);
 
   // Handle main image selection
   const handleMainImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0]
-      setMainImage(file)
-      setMainImageChanged(true)
-      const reader = new FileReader()
+      const file = e.target.files[0];
+      setMainImage(file);
+      setMainImageChanged(true);
+      const reader = new FileReader();
       reader.onload = (e) => {
-        setMainImagePreview(e.target?.result as string)
-      }
-      reader.readAsDataURL(file)
+        setMainImagePreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
     }
-  }
+  };
 
   // Handle sub images selection
   const handleSubImagesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      const filesArray = Array.from(e.target.files)
-      setSubImages((prev) => [...prev, ...filesArray])
+      const filesArray = Array.from(e.target.files);
+      setSubImages((prev) => [...prev, ...filesArray]);
 
       // Create previews for all new images
       filesArray.forEach((file) => {
-        const reader = new FileReader()
+        const reader = new FileReader();
         reader.onload = (e) => {
-          setSubImagePreviews((prev) => [...prev, e.target?.result as string])
-        }
-        reader.readAsDataURL(file)
-      })
+          setSubImagePreviews((prev) => [...prev, e.target?.result as string]);
+        };
+        reader.readAsDataURL(file);
+      });
     }
-  }
+  };
 
   // Remove an existing sub image
   const removeExistingSubImage = (index: number) => {
-    setExistingSubImages(existingSubImages.filter((_, i) => i !== index))
-    setSubImagePreviews(subImagePreviews.filter((_, i) => i !== index))
-  }
+    setExistingSubImages(existingSubImages.filter((_, i) => i !== index));
+    setSubImagePreviews(subImagePreviews.filter((_, i) => i !== index));
+  };
 
   // Remove a new sub image
   const removeNewSubImage = (index: number) => {
-    const adjustedIndex = index - existingSubImages.length
+    const adjustedIndex = index - existingSubImages.length;
     if (adjustedIndex >= 0) {
-      setSubImages(subImages.filter((_, i) => i !== adjustedIndex))
-      setSubImagePreviews(subImagePreviews.filter((_, i) => i !== index))
+      setSubImages(subImages.filter((_, i) => i !== adjustedIndex));
+      setSubImagePreviews(subImagePreviews.filter((_, i) => i !== index));
     }
-  }
+  };
 
   // Upload an image to Firebase Storage
   const uploadImage = async (file: File, path: string) => {
-    const storageRef = ref(storage, path)
-    await uploadBytes(storageRef, file)
-    return getDownloadURL(storageRef)
-  }
+    const storageRef = ref(storage, path);
+    await uploadBytes(storageRef, file);
+    return getDownloadURL(storageRef);
+  };
 
   // Submit the form
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
 
     if (!serviceName || !serviceDetails) {
-      alert("Please fill in all required fields.")
-      return
+      alert("Please fill in all required fields.");
+      return;
     }
 
-    setIsLoading(true)
+    setIsLoading(true);
 
     try {
-      let mainImageUrl = service.mainImage
+      let mainImageUrl = service.mainImage;
 
       // Upload new main image if changed
       if (mainImageChanged && mainImage) {
         // Delete old main image if it exists
         try {
-          const oldMainImageRef = ref(storage, service.mainImage)
-          await deleteObject(oldMainImageRef)
+          const oldMainImageRef = ref(storage, service.mainImage);
+          await deleteObject(oldMainImageRef);
         } catch (error) {
-          console.error("Error deleting old main image:", error)
+          console.error("Error deleting old main image:", error);
         }
 
         // Upload new main image
-        mainImageUrl = await uploadImage(mainImage, `services/${serviceName}/main-${Date.now()}`)
+        mainImageUrl = await uploadImage(
+          mainImage,
+          `services/${serviceName}/main-${Date.now()}`
+        );
       }
 
       // Upload new sub images
       const newSubImageUrls = await Promise.all(
         subImages.map((file, index) =>
-          uploadImage(file, `services/${serviceName}/sub-${existingSubImages.length + index}-${Date.now()}`),
-        ),
-      )
+          uploadImage(
+            file,
+            `services/${serviceName}/sub-${
+              existingSubImages.length + index
+            }-${Date.now()}`
+          )
+        )
+      );
 
       // Combine existing and new sub images
-      const allSubImages = [...existingSubImages, ...newSubImageUrls]
+      const allSubImages = [...existingSubImages, ...newSubImageUrls];
 
       // Update service in Firestore
       await updateDoc(doc(db, "services", service.id), {
@@ -137,17 +166,17 @@ export default function EditServiceForm({ service, onServiceUpdated, onCancel }:
         mainImage: mainImageUrl,
         subImages: allSubImages,
         updatedAt: new Date(),
-      })
+      });
 
       // Notify parent component
-      onServiceUpdated()
+      onServiceUpdated();
     } catch (error) {
-      console.error("Error updating service:", error)
-      alert("There was an error updating the service. Please try again.")
+      console.error("Error updating service:", error);
+      alert("There was an error updating the service. Please try again.");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
     <Card className="max-w-5xl m-auto">
@@ -184,7 +213,7 @@ export default function EditServiceForm({ service, onServiceUpdated, onCancel }:
               value={serviceDetails}
               onChange={(e) => setServiceDetails(e.target.value)}
               placeholder="Enter service details"
-              className="min-h-[150px]"
+              className="min-h-[150px] white-space: pre-wrap"
               required
             />
           </div>

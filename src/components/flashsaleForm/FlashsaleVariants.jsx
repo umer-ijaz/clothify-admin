@@ -38,6 +38,7 @@ function FlashsaleVariants({
                   onChange={(e) => setNewSize(e.target.value)}
                   placeholder="Add size (e.g. S, M, L)"
                   className="flex-grow min-w-0 rounded-l-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
                 />
                 <button
                   type="button"
@@ -124,6 +125,7 @@ function FlashsaleVariants({
                   onChange={(e) => setNewColorName(e.target.value)}
                   placeholder="Color name (e.g. Red)"
                   className="flex-grow min-w-0 rounded-l-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
                 />
                 <div className="relative flex items-center border-t border-b border-gray-300 bg-white px-2">
                   <input
@@ -132,6 +134,7 @@ function FlashsaleVariants({
                     onChange={(e) => setNewColorHex(e.target.value)}
                     className="w-8 h-8 cursor-pointer border-0 p-0 bg-transparent"
                     aria-label="Select color"
+                    required
                   />
                   <span className="ml-1 text-xs text-gray-500 hidden sm:inline">{newColorHex}</span>
                 </div>

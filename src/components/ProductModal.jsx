@@ -150,7 +150,7 @@ const ProductModal = ({ product, onClose, refresh }) => {
                     <textarea
                         name="images"
                         placeholder="Image URLs (comma separated)"
-                        className="col-span-2 p-3 border rounded-lg text-lg"
+                        className="col-span-2 p-3 border rounded-lg text-lg white-space: pre-wrap"
                         value={form.images}
                         onChange={handleChange}
                     />
