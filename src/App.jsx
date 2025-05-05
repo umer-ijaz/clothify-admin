@@ -28,6 +28,8 @@ import HomeServiceEdit from "./components/HomeServiceEdit";
 import HomeServiceForm from "./components/HomeServiceForm";
 import FooterInfo from "./pages/FooterInfo";
 import DeliveryWarrantySettings from "./components/DeliveryWarrantySettings"; // Import the new component
+import ReturnsPage from "./pages/ReturnsPage"; // Import the new page
+import { CornerDownLeft } from "lucide-react"; // Import icon if needed for sidebar
 
 function App() {
   const { currentUser, loading } = useAuth();
@@ -150,6 +152,10 @@ function App() {
               element={
                 currentUser ? <DeliveryWarrantySettings /> : <Navigate to="/login" />
               }
+            />
+            <Route
+              path="/returns"
+              element={currentUser ? <ReturnsPage /> : <Navigate to="/login" />}
             />
           </Routes>
         </div>

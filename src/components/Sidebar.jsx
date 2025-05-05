@@ -9,6 +9,7 @@ import { TbTax } from "react-icons/tb";
 import {
   Layout,
   Truck,
+  CornerDownLeft, // Import the icon
 } from "lucide-react";
 
 
@@ -17,7 +18,7 @@ function Sidebar() {
   const { logout } = useAuth()
 
   const isActive = (path) => {
-    return location.pathname === path
+    return location.pathname === path || location.pathname.startsWith(path + '/');
   }
 
   return (
@@ -108,6 +109,13 @@ function Sidebar() {
         >
           <Truck className="w-5 h-5 nav-icon" />
           <span>Delivery & Warranty</span>
+        </Link>
+        <Link
+          to="/returns"
+          className={`nav-item ${isActive("/returns") ? "active" : ""}`}
+        >
+          <CornerDownLeft className="w-5 h-5 nav-icon" />
+          <span>Returns</span>
         </Link>
       </nav>
 
