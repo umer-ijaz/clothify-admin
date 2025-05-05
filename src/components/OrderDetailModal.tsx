@@ -1,10 +1,10 @@
 "use client";
 
-import { X } from "lucide-react";
+import { X, Download, FileText } from "lucide-react";
 import type { Order } from "../../src/types/order";
 import type { OrderStatus } from "../../src/types/orderStatus";
 import { formatDate } from "../../src/utils/dateUtils";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import generateInvoicePDF from "../utils/generateInvoiceDownload";
 import { useTax } from "../contexts/TaxContext";
 
@@ -27,6 +27,9 @@ export const OrderDetailsModal = ({
 }: OrderDetailsModalProps) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const { tax } = useTax();
+  const [activeTab, setActiveTab] = useState<"details" | "items" | "payment">(
+    "details"
+  );
 
   const safeValue = (value: any, fallback = "N/A") => {
     return value !== undefined && value !== null ? value : fallback;
@@ -34,8 +37,17 @@ export const OrderDetailsModal = ({
 
   const subtotal = order.subtotal ?? 0;
   const deliveryFee = order.deliveryFee ?? 0;
-  const calculatedTax = (subtotal * tax) / 100;
+  const calculatedTax = (subtotal * (tax || 0)) / 100;
   const totalWithTax = subtotal + calculatedTax + deliveryFee;
+
+  const handleStatusChange = () => {
+    if (order.status === "Cancelled") {
+      alert("Cannot update status: Order has been cancelled");
+      return;
+    }
+    onStatusChange(order.id, order.userId, order.status as OrderStatus);
+    onClose();
+  };
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
@@ -59,7 +71,7 @@ export const OrderDetailsModal = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 h-auto overflow-y-auto">
+    <div className="fixed inset-0 z-50 h-auto overflow-y-auto">
       <div
         className="fixed inset-0 -z-50 bg-[#03030365] bg-opacity-75"
         onClick={onClose}
@@ -73,7 +85,7 @@ export const OrderDetailsModal = ({
         </span>
         <div
           ref={modalRef}
-          className="inline-block overflow-hidden text-left align-bottom transition-all transform bg-white rounded-lg shadow-xl sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full"
+          className="inline-block overflow-hidden text-left align-bottom transition-all transform bg-white rounded-lg shadow-xl sm:my-8 sm:align-middle sm:max-w-5xl sm:w-full"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Close button */}
@@ -88,279 +100,539 @@ export const OrderDetailsModal = ({
             </button>
           </div>
 
-          {/* Modal Body */}
-          <div className="px-4 pt-5 pb-4 bg-white sm:p-6 sm:pb-4">
-            <div className="sm:flex sm:items-start">
-              <div className="w-full mt-3 text-center sm:mt-0 sm:text-left">
+          {/* Modal Header */}
+          <div className="px-6 py-4 border-b bg-gray-50">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <FileText className="w-5 h-5 text-indigo-600" />
                 <h3 className="text-lg font-medium leading-6 text-gray-900">
-                  Order Details - {order.invoice?.invoiceId}
+                  Order Details
                 </h3>
-
-                {/* Order Info */}
-                <div className="mt-4 border-t border-gray-200">
-                  <dl className="divide-y divide-gray-200">
-                    {/* Order Section */}
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Order Information
-                      </dt>
-                      <div className="grid grid-cols-1 gap-4 mt-2 sm:grid-cols-2">
-                        <div>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Date:</span>{" "}
-                            {order.createdAt
-                              ? formatDate(order.createdAt)
-                              : "N/A"}
-                          </p>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Invoice ID:</span>{" "}
-                            {safeValue(order.invoice?.invoiceId)}
-                          </p>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Status:</span>{" "}
-                            {safeValue(order.paymentDetails?.status)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Subtotal:</span> $
-                            {subtotal.toFixed(2)}
-                          </p>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Tax ({tax}%):</span> $
-                            {calculatedTax.toFixed(2)}
-                          </p>
-                          {deliveryFee > 0 && ( // Conditionally render delivery fee
-                            <p className="text-sm text-gray-900">
-                              <span className="font-medium">Delivery Fee:</span>{" "}
-                              ${deliveryFee.toFixed(2)}
-                            </p>
-                          )}
-                          <p className="text-sm font-medium text-gray-900">
-                            <span className="font-medium">Total:</span> $
-                            {totalWithTax.toFixed(2)}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Customer Info */}
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Customer Information
-                      </dt>
-                      <div className="grid grid-cols-1 gap-4 mt-2 sm:grid-cols-2">
-                        <div>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Name:</span>{" "}
-                            {safeValue(order.customerInfo?.name)}
-                          </p>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Email:</span>{" "}
-                            {safeValue(order.customerInfo?.email)}
-                          </p>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Phone:</span>{" "}
-                            {safeValue(order.customerInfo?.phone)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Address:</span>{" "}
-                            {safeValue(order.customerInfo?.address)}
-                          </p>
-                          {order.customerInfo?.apartment && (
-                            <p className="text-sm text-gray-900">
-                              <span className="font-medium">Apartment:</span>{" "}
-                              {order.customerInfo.apartment}
-                            </p>
-                          )}
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">City:</span>{" "}
-                            {safeValue(order.customerInfo?.city)}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Payment Details */}
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Payment Details
-                      </dt>
-                      <div className="grid grid-cols-1 gap-4 mt-2 sm:grid-cols-2">
-                        <div>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Payment Method:</span>{" "}
-                            {safeValue(order.paymentMethod)}
-                          </p>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Card Type:</span>{" "}
-                            {safeValue(order.paymentDetails?.cardType)}
-                          </p>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Last Four:</span>{" "}
-                            {safeValue(order.paymentDetails?.lastFour)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Transaction ID:</span>{" "}
-                            {safeValue(order.paymentDetails?.transactionId)}
-                          </p>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Date:</span>{" "}
-                            {safeValue(order.paymentDetails?.date)}
-                          </p>
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">Time:</span>{" "}
-                            {safeValue(order.paymentDetails?.time)}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Order Items */}
-                    <div className="py-4">
-                      <dt className="mb-2 text-sm font-medium text-gray-500">
-                        Order Items
-                      </dt>
-                      <div className="overflow-hidden border border-gray-200 rounded-lg">
-                        <table className="min-w-full divide-y divide-gray-200">
-                          <thead className="bg-gray-50">
-                            <tr>
-                              <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-                                Product
-                              </th>
-                              <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-                                Price
-                              </th>
-                              <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-                                Tax %
-                              </th>
-                              <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-                                Quantity
-                              </th>
-                              {deliveryFee > 0 && (
-                                <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-                                  Delivery Fee
-                                </th>
-                              )}
-                              <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-                                Total
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="bg-white divide-y divide-gray-200">
-                            {order.items && order.items.length > 0 ? (
-                              order.items.map((item, index) => (
-                                <tr key={index}>
-                                  <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="flex items-center">
-                                      <img
-                                        className="object-cover w-10 h-10 rounded-md"
-                                        src={item.image || "/placeholder.svg"}
-                                        alt={item.name}
-                                      />
-                                      <div className="ml-4">
-                                        <div className="text-sm font-medium text-gray-900">
-                                          {safeValue(item.name)}
-                                        </div>
-                                        <div className="text-sm text-gray-500">
-                                          ID: {safeValue(item.id)}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </td>
-                                  <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="text-sm text-gray-900">
-                                      ${safeValue(item.price, "0.00")}
-                                    </div>
-                                  </td>
-                                  <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="text-sm text-gray-900">
-                                      {tax}
-                                    </div>
-                                  </td>
-                                  <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="text-sm text-gray-900">
-                                      {safeValue(item.quantity, "1")}
-                                    </div>
-                                  </td>
-                                  {deliveryFee > 0 && (
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                      <div className="text-sm text-gray-900">
-                                        ${deliveryFee.toFixed(2)}
-                                      </div>
-                                    </td>
-                                  )}
-                                  <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="text-sm text-gray-900">
-                                      $
-                                      {safeValue(
-                                        (
-                                          deliveryFee +
-                                          item.price *
-                                            (item.quantity || 1) *
-                                            (1 + tax / 100)
-                                        ).toFixed(2),
-                                        "0.00"
-                                      )}
-                                    </div>
-                                  </td>
-                                </tr>
-                              ))
-                            ) : (
-                              <tr>
-                                <td
-                                  colSpan={5}
-                                  className="px-6 py-4 text-sm text-center text-gray-500"
-                                >
-                                  No items found in this order
-                                </td>
-                              </tr>
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </dl>
-                </div>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                  {order.invoice?.invoiceId}
+                </span>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                  ID: {order.id.substring(0, 8)}...
+                </span>
               </div>
+              <div className="flex items-center space-x-2">
+                <span
+                  className={`px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
+                  ${
+                    order.status === "Pending"
+                      ? "bg-yellow-100 text-yellow-800"
+                      : order.status === "Processing"
+                      ? "bg-blue-100 text-blue-800"
+                      : order.status === "Shipped"
+                      ? "bg-purple-100 text-purple-800"
+                      : order.status === "Delivered"
+                      ? "bg-green-100 text-green-800"
+                      : order.status === "Cancelled"
+                      ? "bg-red-100 text-red-800"
+                      : "bg-gray-100 text-gray-800"
+                  }`}
+                >
+                  {order.status}
+                </span>
+              </div>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex mt-4 border-b">
+              <button
+                className={`px-4 py-2 text-sm font-medium ${
+                  activeTab === "details"
+                    ? "text-indigo-600 border-b-2 border-indigo-600"
+                    : "text-gray-500 hover:text-gray-700"
+                }`}
+                onClick={() => setActiveTab("details")}
+              >
+                Order Details
+              </button>
+              <button
+                className={`px-4 py-2 text-sm font-medium ${
+                  activeTab === "items"
+                    ? "text-indigo-600 border-b-2 border-indigo-600"
+                    : "text-gray-500 hover:text-gray-700"
+                }`}
+                onClick={() => setActiveTab("items")}
+              >
+                Items ({order.items?.length || 0})
+              </button>
+              <button
+                className={`px-4 py-2 text-sm font-medium ${
+                  activeTab === "payment"
+                    ? "text-indigo-600 border-b-2 border-indigo-600"
+                    : "text-gray-500 hover:text-gray-700"
+                }`}
+                onClick={() => setActiveTab("payment")}
+              >
+                Payment & Shipping
+              </button>
             </div>
           </div>
 
+          {/* Modal Body */}
+          <div className="px-6 py-4 max-h-[70vh] overflow-y-auto">
+            {activeTab === "details" && (
+              <div className="space-y-6">
+                {/* Order Summary */}
+                <div className="p-4 rounded-lg bg-gray-50">
+                  <h4 className="mb-3 text-sm font-medium text-gray-500">
+                    Order Summary
+                  </h4>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div>
+                      <p className="text-sm text-gray-500">Order Date</p>
+                      <p className="text-sm font-medium">
+                        {formatDate(order.createdAt)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Order ID</p>
+                      <p className="text-sm font-medium">{order.id}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Invoice ID</p>
+                      <p className="text-sm font-medium">
+                        {order.invoice?.invoiceId}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Payment Method</p>
+                      <p className="text-sm font-medium">
+                        {order.paymentMethod}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Payment Status</p>
+                      <p className="text-sm font-medium">
+                        {order.paymentDetails?.status}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Order Status</p>
+                      <p className="text-sm font-medium">{order.status}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Customer Information */}
+                <div>
+                  <h4 className="mb-3 text-sm font-medium text-gray-500">
+                    Customer Information
+                  </h4>
+                  <div className="overflow-hidden bg-white border border-gray-200 rounded-lg">
+                    <div className="grid grid-cols-1 divide-y divide-gray-200 md:grid-cols-2 md:divide-y-0 md:divide-x">
+                      <div className="p-4">
+                        <h5 className="mb-2 text-sm font-medium">
+                          Contact Details
+                        </h5>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Name:</span>{" "}
+                          {safeValue(order.customerInfo?.name)}
+                        </p>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Email:</span>{" "}
+                          {safeValue(order.customerInfo?.email)}
+                        </p>
+                        <p className="text-sm">
+                          <span className="font-medium">Phone:</span>{" "}
+                          {safeValue(order.customerInfo?.phone)}
+                        </p>
+                      </div>
+                      <div className="p-4">
+                        <h5 className="mb-2 text-sm font-medium">
+                          Shipping Address
+                        </h5>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Address:</span>{" "}
+                          {safeValue(order.customerInfo?.address)}
+                        </p>
+                        {order.customerInfo?.apartment && (
+                          <p className="mb-1 text-sm">
+                            <span className="font-medium">Apartment:</span>{" "}
+                            {order.customerInfo.apartment}
+                          </p>
+                        )}
+                        <p className="text-sm">
+                          <span className="font-medium">City:</span>{" "}
+                          {safeValue(order.customerInfo?.city)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Order Totals */}
+                <div>
+                  <h4 className="mb-3 text-sm font-medium text-gray-500">
+                    Order Totals
+                  </h4>
+                  <div className="p-4 overflow-hidden bg-white border border-gray-200 rounded-lg">
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-sm">Subtotal:</span>
+                        <span className="text-sm">${subtotal.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm">Tax ({tax}%):</span>
+                        <span className="text-sm">
+                          ${calculatedTax.toFixed(2)}
+                        </span>
+                      </div>
+                      {deliveryFee > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-sm">Delivery Fee:</span>
+                          <span className="text-sm">
+                            ${deliveryFee.toFixed(2)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="pt-2 mt-2 border-t">
+                        <div className="flex justify-between font-medium">
+                          <span>Total:</span>
+                          <span>${totalWithTax.toFixed(2)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "items" && (
+              <div>
+                <h4 className="mb-3 text-sm font-medium text-gray-500">
+                  Order Items
+                </h4>
+                <div className="overflow-hidden bg-white border border-gray-200 rounded-lg">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-4 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+                          Product
+                        </th>
+                        <th className="px-4 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+                          ID
+                        </th>
+                        <th className="px-4 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+                          Color
+                        </th>
+                        <th className="px-4 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+                          Size
+                        </th>
+                        <th className="px-4 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+                          Price
+                        </th>
+                        <th className="px-4 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+                          Quantity
+                        </th>
+                        <th className="px-4 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+                          Total
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {order.items && order.items.length > 0 ? (
+                        order.items.map((item, index) => {
+                          const itemPrice = item.price ?? 0;
+                          const itemQuantity = item.quantity ?? 1;
+                          const itemTotal = itemPrice * itemQuantity;
+
+                          return (
+                            <tr key={index} className="hover:bg-gray-50">
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <div className="flex items-center">
+                                  <img
+                                    className="object-cover w-10 h-10 rounded-md"
+                                    src={item.image || "/placeholder.svg"}
+                                    alt={item.name}
+                                  />
+                                  <div className="ml-4">
+                                    <div className="text-sm font-medium text-gray-900">
+                                      {safeValue(item.name)}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <div className="text-sm text-gray-500">
+                                  {safeValue(item.id)}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <div className="text-sm text-gray-500">
+                                  {safeValue(item.color)}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <div className="text-sm text-gray-500">
+                                  {safeValue(item.size)}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <div className="text-sm text-gray-900">
+                                  ${itemPrice.toFixed(2)}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <div className="text-sm text-gray-900">
+                                  {itemQuantity}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <div className="text-sm font-medium text-gray-900">
+                                  ${itemTotal.toFixed(2)}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td
+                            colSpan={7}
+                            className="px-4 py-4 text-sm text-center text-gray-500"
+                          >
+                            No items found in this order
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                    <tfoot className="bg-gray-50">
+                      <tr>
+                        <td
+                          colSpan={5}
+                          className="px-4 py-3 text-sm font-medium text-right text-gray-500"
+                        >
+                          Subtotal:
+                        </td>
+                        <td
+                          colSpan={2}
+                          className="px-4 py-3 text-sm font-medium text-left"
+                        >
+                          ${subtotal.toFixed(2)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td
+                          colSpan={5}
+                          className="px-4 py-3 text-sm font-medium text-right text-gray-500"
+                        >
+                          Tax ({tax}%):
+                        </td>
+                        <td
+                          colSpan={2}
+                          className="px-4 py-3 text-sm font-medium text-left"
+                        >
+                          ${calculatedTax.toFixed(2)}
+                        </td>
+                      </tr>
+                      {deliveryFee > 0 && (
+                        <tr>
+                          <td
+                            colSpan={5}
+                            className="px-4 py-3 text-sm font-medium text-right text-gray-500"
+                          >
+                            Delivery Fee:
+                          </td>
+                          <td
+                            colSpan={2}
+                            className="px-4 py-3 text-sm font-medium text-left"
+                          >
+                            ${deliveryFee.toFixed(2)}
+                          </td>
+                        </tr>
+                      )}
+                      <tr>
+                        <td
+                          colSpan={5}
+                          className="px-4 py-3 text-sm font-medium text-right text-gray-900"
+                        >
+                          Total:
+                        </td>
+                        <td
+                          colSpan={2}
+                          className="px-4 py-3 text-sm font-medium text-left text-gray-900"
+                        >
+                          ${totalWithTax.toFixed(2)}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "payment" && (
+              <div className="space-y-6">
+                {/* Payment Information */}
+                <div>
+                  <h4 className="mb-3 text-sm font-medium text-gray-500">
+                    Payment Information
+                  </h4>
+                  <div className="p-4 overflow-hidden bg-white border border-gray-200 rounded-lg">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Payment Method:</span>{" "}
+                          {safeValue(order.paymentMethod)}
+                        </p>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Payment Status:</span>{" "}
+                          {safeValue(order.paymentDetails?.status)}
+                        </p>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Transaction ID:</span>{" "}
+                          {safeValue(order.paymentDetails?.transactionId)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Payment Date:</span>{" "}
+                          {safeValue(order.paymentDetails?.date)}
+                        </p>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Payment Time:</span>{" "}
+                          {safeValue(order.paymentDetails?.time)}
+                        </p>
+                        {order.paymentDetails?.expectedDelivery && (
+                          <p className="mb-1 text-sm">
+                            <span className="font-medium">
+                              Expected Delivery:
+                            </span>{" "}
+                            {order.paymentDetails.expectedDelivery}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Card details if available */}
+                    {order.paymentDetails?.cardType && (
+                      <div className="pt-4 mt-4 border-t">
+                        <h5 className="mb-2 text-sm font-medium">
+                          Card Details
+                        </h5>
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                          <div>
+                            <p className="mb-1 text-sm">
+                              <span className="font-medium">Card Type:</span>{" "}
+                              {order.paymentDetails.cardType}
+                            </p>
+                            <p className="mb-1 text-sm">
+                              <span className="font-medium">Last Four:</span>{" "}
+                              {safeValue(order.paymentDetails?.lastFour)}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Shipping Information */}
+                <div>
+                  <h4 className="mb-3 text-sm font-medium text-gray-500">
+                    Shipping Information
+                  </h4>
+                  <div className="p-4 overflow-hidden bg-white border border-gray-200 rounded-lg">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Shipping Address:</span>{" "}
+                          {safeValue(order.customerInfo?.address)}
+                        </p>
+                        {order.customerInfo?.apartment && (
+                          <p className="mb-1 text-sm">
+                            <span className="font-medium">Apartment:</span>{" "}
+                            {order.customerInfo.apartment}
+                          </p>
+                        )}
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">City:</span>{" "}
+                          {safeValue(order.customerInfo?.city)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Delivery Fee:</span> $
+                          {deliveryFee.toFixed(2)}
+                        </p>
+                        {order.paymentDetails?.expectedDelivery && (
+                          <p className="mb-1 text-sm">
+                            <span className="font-medium">
+                              Expected Delivery:
+                            </span>{" "}
+                            {order.paymentDetails.expectedDelivery}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Invoice Details */}
+                <div>
+                  <h4 className="mb-3 text-sm font-medium text-gray-500">
+                    Invoice Details
+                  </h4>
+                  <div className="p-4 overflow-hidden bg-white border border-gray-200 rounded-lg">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Invoice ID:</span>{" "}
+                          {safeValue(order.invoice?.invoiceId)}
+                        </p>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Invoice Date:</span>{" "}
+                          {order.invoice?.date
+                            ? formatDate(order.invoice.date)
+                            : "N/A"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="mb-1 text-sm">
+                          <span className="font-medium">Invoice Details:</span>{" "}
+                          {safeValue(order.invoice?.details)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Footer Buttons */}
-          <div className="gap-2 px-4 py-3 bg-gray-50 sm:px-6 sm:flex sm:flex-row-reverse">
+          <div className="flex flex-wrap justify-end gap-3 px-6 py-4 border-t bg-gray-50">
             <button
               type="button"
-              className="inline-flex justify-center w-full px-4 py-2 text-base font-medium text-white bg-indigo-600 border border-transparent rounded-md shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm"
-              onClick={onClose}
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              className="inline-flex justify-center w-full px-4 py-2 mt-3 text-base font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
-              onClick={() => {
-                onStatusChange(
-                  order.id,
-                  order.userId,
-                  order.status as OrderStatus
-                );
-                onClose();
-              }}
-            >
-              Update Status
-            </button>
-            <button
-              type="button"
-              className="inline-flex justify-center w-full px-4 py-2 mt-3 text-base font-medium text-green-700 bg-white border border-green-300 rounded-md shadow-sm hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+              className="inline-flex items-center px-4 py-2 text-sm font-medium text-green-700 bg-white border border-green-300 rounded-md shadow-sm hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
               onClick={() =>
                 generateInvoicePDF({ orderData: order, taxRate: tax })
               }
             >
+              <Download className="w-4 h-4 mr-2" />
               Download Invoice
+            </button>
+
+            {order.status !== "Cancelled" && (
+              <button
+                type="button"
+                className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-indigo-600 border border-transparent rounded-md shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                onClick={handleStatusChange}
+              >
+                Update Status
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+              onClick={onClose}
+            >
+              Close
             </button>
           </div>
         </div>

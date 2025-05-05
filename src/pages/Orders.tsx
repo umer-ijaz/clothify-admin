@@ -11,7 +11,7 @@ import type { OrderStatus } from "../../src/types/orderStatus";
 // Define OrderStatus type
 
 // Import components
-import { OrdersTable } from "../components/OrdersTable";
+import {OrdersTable}  from "../components/OrdersTable";
 import { OrderFilters } from "../components/OrderFilters";
 import { ItemsPerPageSelector } from "../components/ItemPerPageSelector";
 import { Pagination } from "../components/Pagination";

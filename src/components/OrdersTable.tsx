@@ -3,7 +3,7 @@
 import { formatDate } from "../../src/utils/dateUtils";
 import type { Order } from "../../src/types/order";
 import type { OrderStatus } from "../../src/types/orderStatus";
-import { OrderStatusBadge } from "./OrderStatusBadge";
+import OrderStatusBadge  from "./OrderStatusBadge";
 import { useTax } from "../contexts/TaxContext";
 import { Eye, FileText } from "lucide-react";
 
@@ -22,7 +22,7 @@ export const OrdersTable = ({
   onViewOrder,
   onStatusChange,
 }: OrdersTableProps) => {
-  const { tax } = useTax(); // Get global tax value
+  const { tax } = useTax() || { tax: 0 }; // Provide default value for tax
 
   return (
     <div className="mb-6 overflow-x-auto bg-white rounded-lg shadow">
@@ -45,6 +45,9 @@ export const OrdersTable = ({
               Items
             </th>
             <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
+              Payment Method
+            </th>
+            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
               Total
             </th>
             <th className="w-auto px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
@@ -59,8 +62,10 @@ export const OrdersTable = ({
           {orders.length > 0 ? (
             orders.map((order) => {
               // Calculate total with tax. Use the order subtotal if available, otherwise fall back to order.total
-              const orderSubtotal = order.subtotal ?? order.total;
-              const totalWithTax = orderSubtotal + (orderSubtotal * tax) / 100;
+              const orderSubtotal = order.subtotal ?? 0;
+              const deliveryFee = order.deliveryFee ?? 0;
+              const calculatedTax = (orderSubtotal * (tax || 0)) / 100;
+              const totalWithTax = orderSubtotal + calculatedTax + deliveryFee;
 
               return (
                 <tr
@@ -70,29 +75,32 @@ export const OrdersTable = ({
                   <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
                     <div className="flex items-center">
                       <FileText className="w-4 h-4 mr-2 text-blue-500" />
-                      {order.invoice?.invoiceId}
+                      {order.invoice?.invoiceId || "N/A"}
                     </div>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                      {order.id.substring(0, 8)}...
+                      {order.id ? order.id.substring(0, 8) + "..." : "N/A"}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">
-                      {order.customerInfo?.name}
+                      {order.customerInfo?.name || "N/A"}
                     </div>
                     <div className="text-sm text-gray-500">
-                      {order.customerInfo?.email}
+                      {order.customerInfo?.email || "N/A"}
                     </div>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
-                    {formatDate(order.createdAt)}
+                    {order.createdAt ? formatDate(order.createdAt) : "N/A"}
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                       {order.items?.length ?? 0} item(s)
                     </span>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
+                    {order.paymentMethod || "N/A"}
                   </td>
                   <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
                     ${totalWithTax.toFixed(2)}
@@ -120,7 +128,7 @@ export const OrdersTable = ({
           ) : (
             <tr>
               <td
-                colSpan={8}
+                colSpan={9}
                 className="px-6 py-8 text-sm text-center text-gray-500"
               >
                 <div className="flex flex-col items-center justify-center">
