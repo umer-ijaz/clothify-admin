@@ -11,7 +11,7 @@ import type { OrderStatus } from "../../src/types/orderStatus";
 // Define OrderStatus type
 
 // Import components
-import {OrdersTable}  from "../components/OrdersTable";
+import { OrdersTable } from "../components/OrdersTable";
 import { OrderFilters } from "../components/OrderFilters";
 import { ItemsPerPageSelector } from "../components/ItemPerPageSelector";
 import { Pagination } from "../components/Pagination";
@@ -59,30 +59,35 @@ const OrdersPage = () => {
     newStatus: OrderStatus
   ) => {
     try {
-      console.log(`Updating order ${orderId} status to ${newStatus}`);
-      await updateOrderStatus(orderId, userId, newStatus);
+      if (newStatus === "Cancelled") {
+        alert("Admin is not Allowed to Change the Status to Cancel.");
+        return;
+      } else {
+        console.log(`Updating order ${orderId} status to ${newStatus}`);
+        await updateOrderStatus(orderId, userId, newStatus);
 
-      // Update the orders state with the new status
-      setOrders((prevOrders: any) =>
-        prevOrders.map((order: any) =>
-          order.id === orderId
-            ? {
-                ...order,
-                status: newStatus, // Change from { status: newStatus } to just newStatus
-              }
-            : order
-        )
-      );
+        // Update the orders state with the new status
+        setOrders((prevOrders: any) =>
+          prevOrders.map((order: any) =>
+            order.id === orderId
+              ? {
+                  ...order,
+                  status: newStatus, // Change from { status: newStatus } to just newStatus
+                }
+              : order
+          )
+        );
 
-      // If the order is currently selected in the modal, update it there too
-      if (selectedOrder && selectedOrder.id === orderId) {
-        setSelectedOrder({
-          ...selectedOrder,
-          status: newStatus,
-        });
+        // If the order is currently selected in the modal, update it there too
+        if (selectedOrder && selectedOrder.id === orderId) {
+          setSelectedOrder({
+            ...selectedOrder,
+            status: newStatus,
+          });
+        }
+
+        console.log("Status updated successfully");
       }
-
-      console.log("Status updated successfully");
     } catch (err) {
       console.error("Failed to update order status:", err);
     }
