@@ -17,8 +17,8 @@ import { ReturnDetailsModal } from "../components/ReturnDetailsModal" // We'll c
 import { ThumbsUp, ThumbsDown, Eye, MessageSquare, RefreshCw, Filter, X, CornerDownLeft } from "lucide-react"
 import { Input } from "../../components/ui/input"
 import { Button } from "../../components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select" // Use the shadcn/ui import path
-import { Label } from "../components/ui/label" // Use the shadcn/ui import path
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select" // Use the shadcn/ui import path
+import { Label } from "../../components/ui/label" // Use the shadcn/ui import path
 
 const STATUS_OPTIONS = ["Pending", "Approved", "Disapproved"]
 
@@ -161,10 +161,10 @@ function ReturnsPage() {
   if (error) return <ErrorState message={error} onRetry={fetchReturns} />
 
   return (
-    <div className="container mx-auto py-6 px-4">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-        <h1 className="text-2xl font-bold flex items-center">
-          <CornerDownLeft className="h-6 w-6 mr-3 text-orange-600" />
+    <div className="container max-w-5xl px-4 py-6 mx-auto">
+      <div className="flex flex-col items-start justify-between gap-4 mb-6 sm:flex-row sm:items-center">
+        <h1 className="flex items-center text-2xl font-bold">
+          <CornerDownLeft className="w-6 h-6 mr-3 text-orange-600" />
           Return Requests
         </h1>
         <Button variant="outline" size="sm" onClick={fetchReturns} disabled={loading}>
@@ -174,8 +174,8 @@ function ReturnsPage() {
       </div>
 
       {/* Filters */}
-      <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
+      <div className="p-4 mb-6 border border-gray-200 rounded-lg bg-gray-50">
+        <div className="grid items-end grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <Label htmlFor="search-returns" className="text-sm font-medium text-gray-700">Search</Label>
             <Input
@@ -210,7 +210,7 @@ function ReturnsPage() {
              />
              {(searchTerm || statusFilter !== 'all') && (
                 <Button variant="ghost" size="sm" onClick={() => { setSearchTerm(''); setStatusFilter('all'); }} className="text-gray-600">
-                    <X className="h-4 w-4 mr-1"/> Clear Filters
+                    <X className="w-4 h-4 mr-1"/> Clear Filters
                 </Button>
              )}
           </div>
@@ -218,13 +218,13 @@ function ReturnsPage() {
       </div>
 
       {/* Returns Table */}
-      <div className="bg-white shadow-md rounded-lg overflow-hidden">
+      <div className="overflow-hidden bg-white rounded-lg shadow-md">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 {["Requested", "Item Name", "Qty", "Reason", "Order ID", "User ID", "Status", "Actions"].map((header) => (
-                  <th key={header} scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th key={header} scope="col" className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
                     {header}
                   </th>
                 ))}
@@ -234,21 +234,21 @@ function ReturnsPage() {
               {paginatedReturns.length > 0 ? (
                 paginatedReturns.map((req) => (
                   <tr key={req.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
                       {req.requestedAt ? formatDate(req.requestedAt) : "N/A"}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{req.itemName}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{req.itemQuantity}</td>
-                    <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate" title={req.reason}>
+                    <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">{req.itemName}</td>
+                    <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">{req.itemQuantity}</td>
+                    <td className="max-w-xs px-6 py-4 text-sm text-gray-500 truncate" title={req.reason}>
                       {req.reason || "N/A"}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono" title={req.orderId}>
+                    <td className="px-6 py-4 font-mono text-sm text-gray-500 whitespace-nowrap" title={req.orderId}>
                       {req.orderId.substring(0, 8)}...
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono" title={req.userId}>
+                    <td className="px-6 py-4 font-mono text-sm text-gray-500 whitespace-nowrap" title={req.userId}>
                       {req.userId.substring(0, 8)}...
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
+                    <td className="px-6 py-4 text-sm whitespace-nowrap">
                       <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
                         req.status === 'Approved' ? 'bg-green-100 text-green-800' :
                         req.status === 'Disapproved' ? 'bg-red-100 text-red-800' :
@@ -257,10 +257,10 @@ function ReturnsPage() {
                         {req.status}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <td className="px-6 py-4 text-sm font-medium whitespace-nowrap">
                       <div className="flex items-center space-x-2">
                         <Button variant="outline" size="sm" onClick={() => handleViewDetails(req)} title="View Details">
-                          <Eye className="h-4 w-4" />
+                          <Eye className="w-4 h-4" />
                         </Button>
                         {req.status === 'Pending' && (
                           <>
@@ -272,7 +272,7 @@ function ReturnsPage() {
                               disabled={processingReturnId === req.id}
                               title="Approve"
                             >
-                              {processingReturnId === req.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <ThumbsUp className="h-4 w-4" />}
+                              {processingReturnId === req.id ? <Loader2 className="w-4 h-4 animate-spin"/> : <ThumbsUp className="w-4 h-4" />}
                             </Button>
                             <Button
                               variant="outline"
@@ -282,7 +282,7 @@ function ReturnsPage() {
                               disabled={processingReturnId === req.id}
                               title="Disapprove"
                             >
-                               {processingReturnId === req.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <ThumbsDown className="h-4 w-4" />}
+                               {processingReturnId === req.id ? <Loader2 className="w-4 h-4 animate-spin"/> : <ThumbsDown className="w-4 h-4" />}
                             </Button>
                           </>
                         )}
@@ -292,7 +292,7 @@ function ReturnsPage() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="8" className="px-6 py-12 text-center text-sm text-gray-500">
+                  <td colSpan="8" className="px-6 py-12 text-sm text-center text-gray-500">
                     No return requests found matching your criteria.
                   </td>
                 </tr>
@@ -301,7 +301,7 @@ function ReturnsPage() {
           </table>
         </div>
          {/* Table Footer with Pagination Info */}
-         <div className="px-6 py-3 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
+         <div className="flex items-center justify-between px-6 py-3 border-t border-gray-200 bg-gray-50">
             <p className="text-sm text-gray-600">
               Showing <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span>
               - <span className="font-medium">{Math.min(currentPage * itemsPerPage, filteredReturns.length)}</span> of{' '}
