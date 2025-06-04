@@ -4,9 +4,8 @@ import { useState, useEffect } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { addFlashProduct, updateFlashProduct, getFlashProduct } from "../firebase/flashproductService"
 import { getCategories } from "../firebase/categoryService"
-import { Package, Save, X, ArrowLeft } from "lucide-react" // Removed unused icons
+import { Package, Save, X, ArrowLeft } from "lucide-react"
 import generateProductId from "../utils/generateCustomIdForProductsAndFlashProducts"
-// Import the new sub-components
 import FlashsaleBasicInfo from "./flashsaleForm/FlashsaleBasicInfo"
 import FlashsaleImages from "./flashsaleForm/FlashsaleImages"
 import FlashsaleVariants from "./flashsaleForm/FlashsaleVariants"
@@ -22,10 +21,13 @@ function FlashsaleForm() {
   const [error, setError] = useState("")
   const [categories, setCategories] = useState([])
   const [productId, setProductId] = useState("")
+  const [availableSubcategories, setAvailableSubcategories] = useState([])
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false)
 
   const [formData, setFormData] = useState({
     name: "",
     category: "",
+    subcategory: "",
     currentPrice: "",
     originalPrice: "",
     discount: "",
@@ -50,87 +52,148 @@ function FlashsaleForm() {
   const [newSize, setNewSize] = useState("")
   const [newOutOfStockSize, setNewOutOfStockSize] = useState("")
   const [newFeature, setNewFeature] = useState("")
-
   const [newColorName, setNewColorName] = useState("")
   const [newColorHex, setNewColorHex] = useState("#000000")
 
-  // --- Effects ---
+  // Effect to load categories and product data
   useEffect(() => {
-    // ... fetchCategoriesData logic ...
-    const fetchCategoriesData = async () => {
+    const fetchCategories = async () => {
       try {
         const categoriesData = await getCategories()
         setCategories(categoriesData)
+        return categoriesData
       } catch (error) {
         console.error("Error fetching categories:", error)
         setError("Failed to load categories.")
+        return []
       }
     }
-    fetchCategoriesData()
 
-    if (isEditMode) {
-      // ... fetchProduct logic ...
-      const fetchProduct = async () => {
-        try {
-          setLoading(true)
-          const product = await getFlashProduct(id)
-          if (product.productId) setProductId(product.productId)
-          else setProductId(product.id) // Fallback
-          setFormData({ /* ... set form data ... */
-            name: product.name || "",
-            category: product.category || "",
-            currentPrice: product.currentPrice || "",
-            originalPrice: product.originalPrice || "",
-            discount: product.discount || "",
-            stock: product.stock || "",
-            rating: product.rating || 0,
-            reviewsCount: product.reviewsCount || 0,
-            brand: product.brand || "",
-            sku: product.sku || "",
-            sizes: product.sizes || [],
-            outOfStockSizes: product.outOfStockSizes || [],
-            colors: product.colors || [],
-            description: product.description || "",
-            material: product.material || "",
-            features: product.features || [],
-          })
-          if (product.image) setMainImagePreview(product.image)
-          if (product.images) setAdditionalImagePreviews(product.images)
-        } catch (error) {
-          console.error("Error fetching product:", error)
-          setError("Failed to load product data")
-        } finally {
-          setLoading(false)
+    const fetchProduct = async (categoriesData) => {
+      try {
+        setLoading(true)
+        const product = await getFlashProduct(id)
+
+        if (product.productId) {
+          setProductId(product.productId)
+        } else {
+          setProductId(product.id)
         }
+
+        setFormData({
+          name: product.name || "",
+          category: product.category || "",
+          subcategory: product.subcategory || "",
+          currentPrice: product.currentPrice || "",
+          originalPrice: product.originalPrice || "",
+          discount: product.discount || "",
+          stock: product.stock || "",
+          rating: product.rating || 0,
+          reviewsCount: product.reviewsCount || 0,
+          brand: product.brand || "",
+          sku: product.sku || "",
+          sizes: product.sizes || [],
+          outOfStockSizes: product.outOfStockSizes || [],
+          colors: product.colors || [],
+          description: product.description || "",
+          material: product.material || "",
+          features: product.features || [],
+        })
+
+        // If product has a category, immediately set the subcategories
+        if (product.category && categoriesData.length > 0) {
+          const selectedCategory = categoriesData.find(
+            (cat) => cat.data.title.toLowerCase() === product.category.toLowerCase(),
+          )
+          if (selectedCategory?.data.subcategories) {
+            setAvailableSubcategories(selectedCategory.data.subcategories)
+          }
+        }
+
+        if (product.image) setMainImagePreview(product.image)
+        if (product.images) setAdditionalImagePreviews(product.images)
+
+        setInitialLoadComplete(true)
+      } catch (error) {
+        console.error("Error fetching product:", error)
+        setError("Failed to load product data")
+      } finally {
+        setLoading(false)
       }
-      fetchProduct()
-    } else {
-      setLoading(false)
     }
+
+    const initializeData = async () => {
+      const categoriesData = await fetchCategories()
+
+      if (isEditMode) {
+        await fetchProduct(categoriesData)
+      } else {
+        setLoading(false)
+        setInitialLoadComplete(true)
+      }
+    }
+
+    initializeData()
   }, [id, isEditMode])
 
+  // Separate useEffect for handling category changes after initial load
   useEffect(() => {
-    // ... generateProductId logic ...
+    if (!initialLoadComplete || categories.length === 0) return
+
+    if (formData.category) {
+      const selectedCategory = categories.find(
+        (cat) => cat.data.title.toLowerCase() === formData.category.toLowerCase(),
+      )
+      if (selectedCategory?.data.subcategories) {
+        setAvailableSubcategories(selectedCategory.data.subcategories)
+      } else {
+        setAvailableSubcategories([])
+      }
+
+      if (initialLoadComplete) {
+        const currentSubcategoryExists = selectedCategory?.data.subcategories?.some(
+          (sub) =>
+            (typeof sub === "string" ? sub.toLowerCase() : sub.title.toLowerCase()) ===
+            formData.subcategory.toLowerCase(),
+        )
+
+        if (!currentSubcategoryExists && formData.subcategory) {
+          setFormData((prev) => ({ ...prev, subcategory: "" }))
+        }
+      }
+    } else {
+      setAvailableSubcategories([])
+      if (initialLoadComplete) {
+        setFormData((prev) => ({ ...prev, subcategory: "" }))
+      }
+    }
+  }, [formData.category, categories, initialLoadComplete])
+
+  useEffect(() => {
     if (!isEditMode && formData.name) {
       const newProductId = generateProductId(formData.name, "sale")
       setProductId(newProductId)
     }
   }, [formData.name, isEditMode])
 
-  // --- Handlers ---
   const handleInputChange = (e) => {
-    // ... handleInputChange logic ...
     const { name, value } = e.target
     const numericFields = ["currentPrice", "originalPrice", "stock"]
+
     if (numericFields.includes(name)) {
-      setFormData((prev) => ({ ...prev, [name]: value === "" ? "" : Number(value) }))
+      setFormData((prev) => ({
+        ...prev,
+        [name]: value === "" ? "" : Number(value),
+      }))
     } else {
-      setFormData((prev) => ({ ...prev, [name]: value }))
+      setFormData((prev) => ({
+        ...prev,
+        [name]: value,
+      }))
     }
   }
 
   const handleMainImageChange = (e) => {
-    // ... handleMainImageChange logic ...
     const file = e.target.files[0]
     if (file) {
       setMainImage(file)
@@ -139,7 +202,6 @@ function FlashsaleForm() {
   }
 
   const handleAdditionalImagesChange = (e) => {
-    // ... handleAdditionalImagesChange logic ...
     const files = Array.from(e.target.files)
     if (files.length > 0) {
       setAdditionalImages((prev) => [...prev, ...files])
@@ -149,29 +211,71 @@ function FlashsaleForm() {
   }
 
   const removeAdditionalImage = (index) => {
-    // ... removeAdditionalImage logic ...
     setAdditionalImages((prev) => prev.filter((_, i) => i !== index))
     setAdditionalImagePreviews((prev) => prev.filter((_, i) => i !== index))
   }
 
-  // --- Array Management Handlers ---
-  const addSize = () => { /* ... */ if (newSize && !formData.sizes.includes(newSize)) { setFormData((prev) => ({ ...prev, sizes: [...prev.sizes, newSize] })); setNewSize(""); } }
-  const removeSize = (sizeToRemove) => { /* ... */ setFormData((prev) => ({ ...prev, sizes: prev.sizes.filter((s) => s !== sizeToRemove) })) }
-  const addOutOfStockSize = () => { /* ... */ if (newOutOfStockSize && !formData.outOfStockSizes.includes(newOutOfStockSize)) { setFormData((prev) => ({ ...prev, outOfStockSizes: [...prev.outOfStockSizes, newOutOfStockSize] })); setNewOutOfStockSize(""); } }
-  const removeOutOfStockSize = (sizeToRemove) => { /* ... */ setFormData((prev) => ({ ...prev, outOfStockSizes: prev.outOfStockSizes.filter((s) => s !== sizeToRemove) })) }
-  const addColor = () => { /* ... */ if (newColorName && newColorHex) { const newColor = { name: newColorName, hex: newColorHex }; if (!formData.colors.some(c => c.name.toLowerCase() === newColorName.toLowerCase())) { setFormData((prev) => ({ ...prev, colors: [...prev.colors, newColor] })); setNewColorName(""); setNewColorHex("#000000"); } else { console.warn("Color name already exists"); } } }
-  const removeColor = (indexToRemove) => { /* ... */ setFormData((prev) => ({ ...prev, colors: prev.colors.filter((_, i) => i !== indexToRemove) })) }
-  const addFeature = () => { /* ... */ if (newFeature && !formData.features.includes(newFeature)) { setFormData((prev) => ({ ...prev, features: [...prev.features, newFeature] })); setNewFeature(""); } }
-  const removeFeature = (featureToRemove) => { /* ... */ setFormData((prev) => ({ ...prev, features: prev.features.filter((f) => f !== featureToRemove) })) }
+  const addSize = () => {
+    if (newSize && !formData.sizes.includes(newSize)) {
+      setFormData((prev) => ({ ...prev, sizes: [...prev.sizes, newSize] }))
+      setNewSize("")
+    }
+  }
 
-  // --- Submit Handler ---
+  const removeSize = (sizeToRemove) => {
+    setFormData((prev) => ({ ...prev, sizes: prev.sizes.filter((s) => s !== sizeToRemove) }))
+  }
+
+  const addOutOfStockSize = () => {
+    if (newOutOfStockSize && !formData.outOfStockSizes.includes(newOutOfStockSize)) {
+      setFormData((prev) => ({ ...prev, outOfStockSizes: [...prev.outOfStockSizes, newOutOfStockSize] }))
+      setNewOutOfStockSize("")
+    }
+  }
+
+  const removeOutOfStockSize = (sizeToRemove) => {
+    setFormData((prev) => ({ ...prev, outOfStockSizes: prev.outOfStockSizes.filter((s) => s !== sizeToRemove) }))
+  }
+
+  const addColor = () => {
+    if (newColorName && newColorHex) {
+      const newColor = { name: newColorName, hex: newColorHex }
+      if (!formData.colors.some((c) => c.name.toLowerCase() === newColorName.toLowerCase())) {
+        setFormData((prev) => ({ ...prev, colors: [...prev.colors, newColor] }))
+        setNewColorName("")
+        setNewColorHex("#000000")
+      } else {
+        console.warn("Color name already exists")
+      }
+    }
+  }
+
+  const removeColor = (indexToRemove) => {
+    setFormData((prev) => ({ ...prev, colors: prev.colors.filter((_, i) => i !== indexToRemove) }))
+  }
+
+  const addFeature = () => {
+    if (newFeature && !formData.features.includes(newFeature)) {
+      setFormData((prev) => ({ ...prev, features: [...prev.features, newFeature] }))
+      setNewFeature("")
+    }
+  }
+
+  const removeFeature = (featureToRemove) => {
+    setFormData((prev) => ({ ...prev, features: prev.features.filter((f) => f !== featureToRemove) }))
+  }
+
   const handleSubmit = async (e) => {
-    // ... handleSubmit logic ...
     e.preventDefault()
     setSubmitting(true)
     setError("")
+
     try {
-      const calculatedDiscount = formData.originalPrice && formData.currentPrice && formData.originalPrice > formData.currentPrice ? Number((formData.originalPrice - formData.currentPrice).toFixed(2)) : 0
+      const calculatedDiscount =
+        formData.originalPrice && formData.currentPrice && formData.originalPrice > formData.currentPrice
+          ? Number((formData.originalPrice - formData.currentPrice).toFixed(2))
+          : 0
+
       const productData = {
         ...formData,
         discount: calculatedDiscount,
@@ -180,15 +284,20 @@ function FlashsaleForm() {
         reviewsCount: formData.reviewsCount || 0,
         reviews: [],
         image: mainImage || mainImagePreview || null,
-        images: [...additionalImagePreviews.filter(url => typeof url === 'string'), ...additionalImages]
+        images: [...additionalImagePreviews.filter((url) => typeof url === "string"), ...additionalImages],
       }
+
       console.log("Submitting Flash Sale Product Data:", productData)
+
       if (isEditMode) {
         await updateFlashProduct(id, productData)
       } else {
-        if (!productData.productId) throw new Error("Product ID is missing.")
+        if (!productData.productId) {
+          throw new Error("Product ID is missing.")
+        }
         await addFlashProduct(productData)
       }
+
       navigate("/flashsale")
     } catch (error) {
       console.error("Error saving flash sale product:", error)
@@ -198,7 +307,6 @@ function FlashsaleForm() {
     }
   }
 
-  // --- Render ---
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -208,34 +316,40 @@ function FlashsaleForm() {
   }
 
   return (
-    <div className="container mx-auto py-6 px-4">
-      {/* Header */}
+    <div className="container px-4 py-6 mx-auto">
       <div className="flex items-center mb-6">
-        <button onClick={() => navigate("/flashsale")} className="mr-4 p-2 rounded-full hover:bg-gray-100 transition-colors" aria-label="Back to flash sale products">
-          <ArrowLeft className="h-5 w-5" />
+        <button
+          onClick={() => navigate("/flashsale")}
+          className="p-2 mr-4 transition-colors rounded-full hover:bg-gray-100"
+          aria-label="Back to flash sale products"
+        >
+          <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-2xl font-bold flex items-center">
-          <Package className="h-6 w-6 mr-2 text-blue-600" />
+        <h1 className="flex items-center text-2xl font-bold">
+          <Package className="w-6 h-6 mr-2 text-blue-600" />
           {isEditMode ? "Edit Flash Sale Product" : "Add New Flash Sale Product"}
         </h1>
       </div>
 
-      {/* Error Display */}
       {error && (
-        <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-md">
+        <div className="p-4 mb-6 border-l-4 border-red-500 rounded-md bg-red-50">
           <div className="flex">
-            <div className="flex-shrink-0"><X className="h-5 w-5 text-red-500" /></div>
-            <div className="ml-3"><p className="text-sm text-red-700">{error}</p></div>
+            <div className="flex-shrink-0">
+              <X className="w-5 h-5 text-red-500" />
+            </div>
+            <div className="ml-3">
+              <p className="text-sm text-red-700">{error}</p>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Form using Sub-components */}
       <form onSubmit={handleSubmit}>
         <FlashsaleBasicInfo
           formData={formData}
           productId={productId}
           categories={categories}
+          availableSubcategories={availableSubcategories}
           handleInputChange={handleInputChange}
           isEditMode={isEditMode}
         />
@@ -277,13 +391,21 @@ function FlashsaleForm() {
           removeFeature={removeFeature}
         />
 
-        {/* Form Actions */}
-        <div className="flex justify-end space-x-3 mt-6">
-          <button type="button" onClick={() => navigate("/flashsale")} disabled={submitting} className="px-4 py-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+        <div className="flex justify-end mt-6 space-x-3">
+          <button
+            type="button"
+            onClick={() => navigate("/flashsale")}
+            disabled={submitting}
+            className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          >
             Cancel
           </button>
-          <button type="submit" disabled={submitting || loading} className="inline-flex items-center px-4 py-2 rounded-md bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed">
-            <Save className="h-4 w-4 mr-2" />
+          <button
+            type="submit"
+            disabled={submitting || loading}
+            className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Save className="w-4 h-4 mr-2" />
             {submitting ? "Saving..." : isEditMode ? "Update Flash Sale Product" : "Add Flash Sale Product"}
           </button>
         </div>

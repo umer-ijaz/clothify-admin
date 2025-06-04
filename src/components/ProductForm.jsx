@@ -6,10 +6,10 @@ import { addProduct, getProduct, updateProduct } from "../firebase/productServic
 import { getCategories } from "../firebase/categoryService"
 import { Package, Save, X, ArrowLeft } from "lucide-react"
 import generateProductId from "../utils/generateCustomIdForProductsAndFlashProducts"
-import ProductBasicInfo from "./productForm/ProductBasicInfo" // Import sub-component
-import ProductImages from "./productForm/ProductImages" // Import sub-component
-import ProductVariants from "./productForm/ProductVariants" // Import sub-component
-import ProductDetails from "./productForm/ProductDetails" // Import sub-component
+import ProductBasicInfo from "./productForm/ProductBasicInfo"
+import ProductImages from "./productForm/ProductImages"
+import ProductVariants from "./productForm/ProductVariants"
+import ProductDetails from "./productForm/ProductDetails"
 
 function ProductForm() {
   const { id } = useParams()
@@ -21,13 +21,16 @@ function ProductForm() {
   const [error, setError] = useState("")
   const [categories, setCategories] = useState([])
   const [productId, setProductId] = useState("")
+  const [availableSubcategories, setAvailableSubcategories] = useState([])
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false)
 
   const [formData, setFormData] = useState({
     name: "",
     category: "",
+    subcategory: "",
     currentPrice: "",
     originalPrice: "",
-    discount: "", // Keep this, even though calculated on submit, for potential future use or consistency
+    discount: "",
     stock: "",
     rating: 0,
     reviewsCount: 0,
@@ -49,83 +52,145 @@ function ProductForm() {
   const [newSize, setNewSize] = useState("")
   const [newOutOfStockSize, setNewOutOfStockSize] = useState("")
   const [newFeature, setNewFeature] = useState("")
-
   const [newColorName, setNewColorName] = useState("")
   const [newColorHex, setNewColorHex] = useState("#000000")
 
-  // --- Effects ---
+  // Effect to update subcategories when category changes
   useEffect(() => {
     const fetchCategories = async () => {
       try {
         const categoriesData = await getCategories()
         setCategories(categoriesData)
+        return categoriesData
       } catch (err) {
         console.error("Error fetching categories:", err)
         setError("Failed to load categories.")
+        return []
       }
     }
 
-    fetchCategories()
+    const fetchProduct = async (categoriesData) => {
+      try {
+        setLoading(true)
+        const product = await getProduct(id)
 
-    if (isEditMode) {
-      const fetchProduct = async () => {
-        try {
-          setLoading(true)
-          const product = await getProduct(id)
+        if (product.productId) {
+          setProductId(product.productId)
+        } else {
+          setProductId(product.id)
+        }
 
-          if (product.productId) {
-            setProductId(product.productId)
-          } else {
-            setProductId(product.id) // Fallback for older products
+        // Set form data first
+        setFormData({
+          id: product.id || "",
+          name: product.name || "",
+          category: product.category || "",
+          subcategory: product.subcategory || "",
+          currentPrice: product.currentPrice || "",
+          originalPrice: product.originalPrice || "",
+          discount: product.discount || "",
+          stock: product.stock || "",
+          rating: product.rating || 0,
+          reviewsCount: product.reviewsCount || 0,
+          brand: product.brand || "",
+          sku: product.sku || "",
+          sizes: product.sizes || [],
+          outOfStockSizes: product.outOfStockSizes || [],
+          colors: product.colors || [],
+          description: product.description || "",
+          material: product.material || "",
+          features: product.features || [],
+        })
+
+        // If product has a category, immediately set the subcategories
+        if (product.category && categoriesData.length > 0) {
+          const selectedCategory = categoriesData.find(
+            (cat) => cat.data.title.toLowerCase() === product.category.toLowerCase(),
+          )
+          if (selectedCategory?.data.subcategories) {
+            setAvailableSubcategories(selectedCategory.data.subcategories)
           }
+        }
 
-          setFormData({
-            name: product.name || "",
-            category: product.category || "",
-            currentPrice: product.currentPrice || "",
-            originalPrice: product.originalPrice || "",
-            discount: product.discount || "", // Load existing discount if available
-            stock: product.stock || "",
-            rating: product.rating || 0,
-            reviewsCount: product.reviewsCount || 0,
-            brand: product.brand || "",
-            sku: product.sku || "",
-            sizes: product.sizes || [],
-            outOfStockSizes: product.outOfStockSizes || [],
-            colors: product.colors || [],
-            description: product.description || "",
-            material: product.material || "",
-            features: product.features || [],
-          })
+        if (product.image) setMainImagePreview(product.image)
+        if (product.images && product.images.length > 0) setAdditionalImagePreviews(product.images)
 
-          if (product.image) setMainImagePreview(product.image)
-          if (product.images && product.images.length > 0) setAdditionalImagePreviews(product.images)
+        // Set flag to indicate initial load is complete
+        setInitialLoadComplete(true)
+      } catch (error) {
+        console.error("Error fetching product:", error)
+        setError("Failed to load product data")
+      } finally {
+        setLoading(false)
+      }
+    }
 
-        } catch (error) {
-          console.error("Error fetching product:", error)
-          setError("Failed to load product data")
-        } finally {
-          setLoading(false)
+    const initializeData = async () => {
+      const categoriesData = await fetchCategories()
+
+      if (isEditMode) {
+        await fetchProduct(categoriesData)
+      } else {
+        setLoading(false)
+        setInitialLoadComplete(true)
+      }
+    }
+
+    initializeData()
+  }, [id, isEditMode])
+
+  // Separate useEffect for handling category changes after initial load
+  useEffect(() => {
+    // Only run this effect after initial load is complete and categories are loaded
+    if (!initialLoadComplete || categories.length === 0) return
+
+    if (formData.category) {
+      const selectedCategory = categories.find(
+        (cat) => cat.data.title.toLowerCase() === formData.category.toLowerCase(),
+      )
+      if (selectedCategory?.data.subcategories) {
+        setAvailableSubcategories(selectedCategory.data.subcategories)
+      } else {
+        setAvailableSubcategories([])
+      }
+
+      // Only reset subcategory if this is a user-initiated category change (not initial load)
+      if (initialLoadComplete) {
+        // Check if this is a manual category change by comparing with previous category
+        // We'll reset subcategory only if user manually changes category
+        const currentSubcategoryExists = selectedCategory?.data.subcategories?.some(
+          (sub) =>
+            (typeof sub === "string" ? sub.toLowerCase() : sub.title.toLowerCase()) ===
+            formData.subcategory.toLowerCase(),
+        )
+
+        // If current subcategory doesn't exist in new category's subcategories, reset it
+        if (!currentSubcategoryExists && formData.subcategory) {
+          setFormData((prev) => ({ ...prev, subcategory: "" }))
         }
       }
-      fetchProduct()
     } else {
-      setLoading(false) // Not editing, so not loading
+      setAvailableSubcategories([])
+      if (initialLoadComplete) {
+        setFormData((prev) => ({ ...prev, subcategory: "" }))
+      }
     }
-  }, [id, isEditMode])
+  }, [formData.category, categories, initialLoadComplete])
 
   useEffect(() => {
     if (!isEditMode && formData.name) {
-      const type = formData.originalPrice > formData.currentPrice ? "sale" : "simple"
+      const type =
+        formData.originalPrice && formData.currentPrice && formData.originalPrice > formData.currentPrice
+          ? "sale"
+          : "simple"
       const newProductId = generateProductId(formData.name, type)
       setProductId(newProductId)
     }
   }, [formData.name, formData.currentPrice, formData.originalPrice, isEditMode])
 
-  // --- Handlers ---
   const handleInputChange = (e) => {
     const { name, value } = e.target
-    const numericFields = ["currentPrice", "originalPrice", "stock"] // Removed 'discount' as it's calculated/disabled
+    const numericFields = ["currentPrice", "originalPrice", "stock"]
 
     if (numericFields.includes(name)) {
       setFormData((prev) => ({
@@ -158,13 +223,10 @@ function ProductForm() {
   }
 
   const removeAdditionalImage = (index) => {
-    // Need to handle removing both File objects and URL strings correctly
-    setAdditionalImages((prev) => prev.filter((_, i) => i !== index)) // Assuming files and previews match order initially
+    setAdditionalImages((prev) => prev.filter((_, i) => i !== index))
     setAdditionalImagePreviews((prev) => prev.filter((_, i) => i !== index))
-    // More robust logic might be needed if files/previews get out of sync
   }
 
-  // --- Array Management Handlers ---
   const addSize = () => {
     if (newSize && !formData.sizes.includes(newSize)) {
       setFormData((prev) => ({ ...prev, sizes: [...prev.sizes, newSize] }))
@@ -190,13 +252,11 @@ function ProductForm() {
   const addColor = () => {
     if (newColorName && newColorHex) {
       const newColor = { name: newColorName, hex: newColorHex }
-      // Prevent adding duplicate color names
-      if (!formData.colors.some(c => c.name.toLowerCase() === newColorName.toLowerCase())) {
+      if (!formData.colors.some((c) => c.name.toLowerCase() === newColorName.toLowerCase())) {
         setFormData((prev) => ({ ...prev, colors: [...prev.colors, newColor] }))
         setNewColorName("")
         setNewColorHex("#000000")
       } else {
-        // Optionally show an error/warning about duplicate color name
         console.warn("Color name already exists")
       }
     }
@@ -217,7 +277,6 @@ function ProductForm() {
     setFormData((prev) => ({ ...prev, features: prev.features.filter((f) => f !== featureToRemove) }))
   }
 
-  // --- Submit Handler ---
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
@@ -233,21 +292,20 @@ function ProductForm() {
         ...formData,
         discount: calculatedDiscount,
         productId: productId,
-        rating: formData.rating || 0, // Ensure defaults
+        rating: formData.rating || 0,
         reviewsCount: formData.reviewsCount || 0,
-        reviews: [], // Ensure reviews array exists
-        // Handle images - prepare for service function
-        image: mainImage || mainImagePreview || null, // Pass File or existing URL
-        images: [...additionalImagePreviews.filter(url => typeof url === 'string'), ...additionalImages] // Combine existing URLs and new Files
+        reviews: [],
+        image: mainImage || mainImagePreview || null,
+        images: [...additionalImagePreviews.filter((url) => typeof url === "string"), ...additionalImages],
       }
 
       console.log("Submitting Product Data:", productData)
 
       if (isEditMode) {
-        await updateProduct(id, productData) // Pass the original ID for lookup
+        await updateProduct(id, productData)
       } else {
         if (!productData.productId) {
-          throw new Error("Product ID is missing.") // Should be generated by effect
+          throw new Error("Product ID is missing.")
         }
         await addProduct(productData)
       }
@@ -261,7 +319,6 @@ function ProductForm() {
     }
   }
 
-  // --- Render ---
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -271,28 +328,26 @@ function ProductForm() {
   }
 
   return (
-    <div className="container mx-auto py-6 px-4">
-      {/* Header */}
+    <div className="container px-4 py-6 mx-auto">
       <div className="flex items-center mb-6">
         <button
           onClick={() => navigate("/products")}
-          className="mr-4 p-2 rounded-full hover:bg-gray-100 transition-colors"
+          className="p-2 mr-4 transition-colors rounded-full hover:bg-gray-100"
           aria-label="Back to products"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-2xl font-bold flex items-center">
-          <Package className="h-6 w-6 mr-2 text-blue-600" />
+        <h1 className="flex items-center text-2xl font-bold">
+          <Package className="w-6 h-6 mr-2 text-blue-600" />
           {isEditMode ? "Edit Product" : "Add New Product"}
         </h1>
       </div>
 
-      {/* Error Display */}
       {error && (
-        <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-md">
+        <div className="p-4 mb-6 border-l-4 border-red-500 rounded-md bg-red-50">
           <div className="flex">
             <div className="flex-shrink-0">
-              <X className="h-5 w-5 text-red-500" />
+              <X className="w-5 h-5 text-red-500" />
             </div>
             <div className="ml-3">
               <p className="text-sm text-red-700">{error}</p>
@@ -301,12 +356,12 @@ function ProductForm() {
         </div>
       )}
 
-      {/* Form */}
       <form onSubmit={handleSubmit}>
         <ProductBasicInfo
           formData={formData}
           productId={productId}
           categories={categories}
+          availableSubcategories={availableSubcategories}
           handleInputChange={handleInputChange}
           isEditMode={isEditMode}
         />
@@ -348,22 +403,21 @@ function ProductForm() {
           removeFeature={removeFeature}
         />
 
-        {/* Form Actions */}
-        <div className="flex justify-end space-x-3 mt-6"> {/* Added mt-6 for spacing */}
+        <div className="flex justify-end mt-6 space-x-3">
           <button
             type="button"
             onClick={() => navigate("/products")}
             disabled={submitting}
-            className="px-4 py-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            className="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
           >
             Cancel
           </button>
           <button
             type="submit"
-            disabled={submitting || loading} // Disable if loading initial data too
-            className="inline-flex items-center px-4 py-2 rounded-md bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed" // Added disabled styles
+            disabled={submitting || loading}
+            className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Save className="h-4 w-4 mr-2" />
+            <Save className="w-4 h-4 mr-2" />
             {submitting ? "Saving..." : isEditMode ? "Update Product" : "Add Product"}
           </button>
         </div>

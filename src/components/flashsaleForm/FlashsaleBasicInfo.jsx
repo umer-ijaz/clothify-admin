@@ -1,11 +1,18 @@
-import React from "react"
+"use client"
 import { Package } from "lucide-react"
 
-function FlashsaleBasicInfo({ formData, productId, categories, handleInputChange, isEditMode }) {
+function FlashsaleBasicInfo({
+  formData,
+  productId,
+  categories,
+  availableSubcategories,
+  handleInputChange,
+  isEditMode,
+}) {
   return (
-    <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+    <div className="p-6 mb-6 bg-white rounded-lg shadow-md">
       <div className="flex items-center mb-4">
-        <Package className="h-5 w-5 mr-2 text-blue-600" />
+        <Package className="w-5 h-5 mr-2 text-blue-600" />
         <h2 className="text-lg font-medium">Basic Information</h2>
       </div>
 
@@ -13,7 +20,9 @@ function FlashsaleBasicInfo({ formData, productId, categories, handleInputChange
         {/* Product Name & ID */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">Product Name*</label>
+            <label htmlFor="name" className="block mb-1 text-sm font-medium text-gray-700">
+              Product Name*
+            </label>
             <input
               type="text"
               id="name"
@@ -21,43 +30,93 @@ function FlashsaleBasicInfo({ formData, productId, categories, handleInputChange
               value={formData.name}
               onChange={handleInputChange}
               required
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
           <div>
-            <label htmlFor="productId" className="block text-sm font-medium text-gray-700 mb-1">Product ID</label>
+            <label htmlFor="productId" className="block mb-1 text-sm font-medium text-gray-700">
+              Product ID
+            </label>
             <input
               type="text"
               id="productId"
               name="productId"
               value={productId}
               readOnly
-              className="w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none"
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md bg-gray-50 focus:outline-none"
             />
             <p className="mt-1 text-xs text-gray-500">Auto-generated unique product identifier</p>
           </div>
         </div>
 
-        {/* Category & SKU */}
+        {/* Category & Subcategory */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-1">Category*</label>
+            <label htmlFor="category" className="block mb-1 text-sm font-medium text-gray-700">
+              Category*
+            </label>
             <select
               id="category"
               name="category"
               value={formData.category}
               onChange={handleInputChange}
               required
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
               <option value="">Select Category</option>
               {categories.map((category) => (
-                <option key={category.id} value={category.data.title.toLowerCase()}>{category.data.title}</option>
+                <option key={category.id} value={category.data.title.toLowerCase()}>
+                  {category.data.title}
+                </option>
               ))}
             </select>
           </div>
+
           <div>
-            <label htmlFor="sku" className="block text-sm font-medium text-gray-700 mb-1">SKU*</label>
+            <label htmlFor="subcategory" className="block mb-1 text-sm font-medium text-gray-700">
+              Subcategory*
+            </label>
+            <select
+              id="subcategory"
+              name="subcategory"
+              value={formData.subcategory}
+              onChange={handleInputChange}
+              required
+              disabled={!formData.category || availableSubcategories.length === 0}
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+            >
+              <option value="">
+                {!formData.category
+                  ? "Select Category First"
+                  : availableSubcategories.length === 0
+                    ? "No Subcategories Available"
+                    : "Select Subcategory"}
+              </option>
+              {availableSubcategories.map((subcategory, index) => {
+                const subcategoryValue =
+                  typeof subcategory === "string"
+                    ? subcategory.toLowerCase()
+                    : subcategory.title?.toLowerCase() || subcategory.toLowerCase()
+                const subcategoryLabel =
+                  typeof subcategory === "string" ? subcategory : subcategory.title || subcategory
+
+                return (
+                  <option key={index} value={subcategoryValue}>
+                    {subcategoryLabel}
+                  </option>
+                )
+              })}
+            </select>
+            {!formData.category && <p className="mt-1 text-xs text-gray-500">Please select a category first</p>}
+          </div>
+        </div>
+
+        {/* SKU & Brand */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="sku" className="block mb-1 text-sm font-medium text-gray-700">
+              SKU*
+            </label>
             <input
               type="text"
               id="sku"
@@ -65,7 +124,21 @@ function FlashsaleBasicInfo({ formData, productId, categories, handleInputChange
               value={formData.sku}
               onChange={handleInputChange}
               required
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+          <div>
+            <label htmlFor="brand" className="block mb-1 text-sm font-medium text-gray-700">
+              Brand*
+            </label>
+            <input
+              type="text"
+              id="brand"
+              name="brand"
+              value={formData.brand}
+              onChange={handleInputChange}
+              required
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
         </div>
@@ -73,7 +146,9 @@ function FlashsaleBasicInfo({ formData, productId, categories, handleInputChange
         {/* Prices & Discount */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <label htmlFor="currentPrice" className="block text-sm font-medium text-gray-700 mb-1">Current Price ($)*</label>
+            <label htmlFor="currentPrice" className="block mb-1 text-sm font-medium text-gray-700">
+              Current Price ($)*
+            </label>
             <input
               type="number"
               id="currentPrice"
@@ -83,11 +158,13 @@ function FlashsaleBasicInfo({ formData, productId, categories, handleInputChange
               min="0"
               step="0.01"
               required
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
           <div>
-            <label htmlFor="originalPrice" className="block text-sm font-medium text-gray-700 mb-1">Original Price ($)</label>
+            <label htmlFor="originalPrice" className="block mb-1 text-sm font-medium text-gray-700">
+              Original Price ($)
+            </label>
             <input
               type="number"
               id="originalPrice"
@@ -96,11 +173,13 @@ function FlashsaleBasicInfo({ formData, productId, categories, handleInputChange
               onChange={handleInputChange}
               min="0"
               step="0.01"
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
           <div>
-            <label htmlFor="discountDisplay" className="block text-sm font-medium text-gray-700 mb-1">Discount ($)</label>
+            <label htmlFor="discountDisplay" className="block mb-1 text-sm font-medium text-gray-700">
+              Discount ($)
+            </label>
             <input
               type="number"
               id="discountDisplay"
@@ -111,15 +190,17 @@ function FlashsaleBasicInfo({ formData, productId, categories, handleInputChange
                   : "0.00"
               }
               disabled
-              className="w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none"
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md bg-gray-50 focus:outline-none"
             />
           </div>
         </div>
 
-        {/* Stock & Brand */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {/* Stock */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-1">
           <div>
-            <label htmlFor="stock" className="block text-sm font-medium text-gray-700 mb-1">Stock*</label>
+            <label htmlFor="stock" className="block mb-1 text-sm font-medium text-gray-700">
+              Stock*
+            </label>
             <input
               type="number"
               id="stock"
@@ -128,19 +209,7 @@ function FlashsaleBasicInfo({ formData, productId, categories, handleInputChange
               onChange={handleInputChange}
               min="0"
               required
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-          <div>
-            <label htmlFor="brand" className="block text-sm font-medium text-gray-700 mb-1">Brand*</label>
-            <input
-              type="text"
-              id="brand"
-              name="brand"
-              value={formData.brand}
-              onChange={handleInputChange}
-              required
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
         </div>
