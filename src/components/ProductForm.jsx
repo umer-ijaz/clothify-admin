@@ -10,6 +10,8 @@ import ProductBasicInfo from "./productForm/ProductBasicInfo"
 import ProductImages from "./productForm/ProductImages"
 import ProductVariants from "./productForm/ProductVariants"
 import ProductDetails from "./productForm/ProductDetails"
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage"
+import { v4 as uuidv4 } from "uuid"
 
 function ProductForm() {
   const { id } = useParams()
@@ -179,14 +181,12 @@ function ProductForm() {
 
   useEffect(() => {
     if (!isEditMode && formData.name) {
-      const type =
-        formData.originalPrice && formData.currentPrice && formData.originalPrice > formData.currentPrice
-          ? "sale"
-          : "simple"
-      const newProductId = generateProductId(formData.name, type)
+      // ProductForm should ALWAYS use "simple" type (prod- prefix)
+      // regardless of discount - only FlashsaleForm should use "sale" type
+      const newProductId = generateProductId(formData.name, "simple")
       setProductId(newProductId)
     }
-  }, [formData.name, formData.currentPrice, formData.originalPrice, isEditMode])
+  }, [formData.name, isEditMode]) // Removed price dependencies since we always use "simple"
 
   const handleInputChange = (e) => {
     const { name, value } = e.target
@@ -216,7 +216,7 @@ function ProductForm() {
   const handleAdditionalImagesChange = (e) => {
     const files = Array.from(e.target.files)
     if (files.length > 0) {
-      setAdditionalImages((prev) => [...prev, ...files])
+      setAdditionalImages((prev) => [...prev, ...files]) // Store actual File objects
       const newPreviews = files.map((file) => URL.createObjectURL(file))
       setAdditionalImagePreviews((prev) => [...prev, ...newPreviews])
     }
@@ -277,12 +277,43 @@ function ProductForm() {
     setFormData((prev) => ({ ...prev, features: prev.features.filter((f) => f !== featureToRemove) }))
   }
 
+  // Add this function if it doesn't exist
+  const uploadImageToFirebase = async (file) => {
+    const storage = getStorage()
+    const fileExtension = file.name.split('.').pop()
+    const fileName = `${uuidv4()}.${fileExtension}`
+    const storageRef = ref(storage, `products/${fileName}`)
+    
+    await uploadBytes(storageRef, file)
+    const downloadURL = await getDownloadURL(storageRef)
+    return downloadURL
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
     setError("")
 
     try {
+      // Upload main image if it's a File object
+      let mainImageUrl = mainImagePreview
+      if (mainImage instanceof File) {
+        mainImageUrl = await uploadImageToFirebase(mainImage)
+      }
+
+      // Upload additional images if they are File objects
+      let additionalImageUrls = []
+      const fileObjects = additionalImages.filter(img => img instanceof File)
+      const existingUrls = additionalImagePreviews.filter(url => typeof url === 'string' && !url.startsWith('blob:'))
+      
+      if (fileObjects.length > 0) {
+        const uploadPromises = fileObjects.map(file => uploadImageToFirebase(file))
+        const uploadedUrls = await Promise.all(uploadPromises)
+        additionalImageUrls = [...existingUrls, ...uploadedUrls]
+      } else {
+        additionalImageUrls = existingUrls
+      }
+
       const calculatedDiscount =
         formData.originalPrice && formData.currentPrice && formData.originalPrice > formData.currentPrice
           ? Number((formData.originalPrice - formData.currentPrice).toFixed(2))
@@ -295,18 +326,13 @@ function ProductForm() {
         rating: formData.rating || 0,
         reviewsCount: formData.reviewsCount || 0,
         reviews: [],
-        image: mainImage || mainImagePreview || null,
-        images: [...additionalImagePreviews.filter((url) => typeof url === "string"), ...additionalImages],
+        image: mainImageUrl,
+        images: additionalImageUrls, // Only Firebase URLs
       }
-
-      console.log("Submitting Product Data:", productData)
 
       if (isEditMode) {
         await updateProduct(id, productData)
       } else {
-        if (!productData.productId) {
-          throw new Error("Product ID is missing.")
-        }
         await addProduct(productData)
       }
 

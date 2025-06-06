@@ -10,6 +10,8 @@ import FlashsaleBasicInfo from "./flashsaleForm/FlashsaleBasicInfo"
 import FlashsaleImages from "./flashsaleForm/FlashsaleImages"
 import FlashsaleVariants from "./flashsaleForm/FlashsaleVariants"
 import FlashsaleDetails from "./flashsaleForm/FlashsaleDetails"
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage"
+import { v4 as uuidv4 } from "uuid"
 
 function FlashsaleForm() {
   const { id } = useParams()
@@ -171,6 +173,7 @@ function FlashsaleForm() {
 
   useEffect(() => {
     if (!isEditMode && formData.name) {
+      // FlashsaleForm should ALWAYS use "sale" type (sale- prefix)
       const newProductId = generateProductId(formData.name, "sale")
       setProductId(newProductId)
     }
@@ -203,11 +206,11 @@ function FlashsaleForm() {
 
   const handleAdditionalImagesChange = (e) => {
     const files = Array.from(e.target.files)
-    if (files.length > 0) {
-      setAdditionalImages((prev) => [...prev, ...files])
-      const newPreviews = files.map((file) => URL.createObjectURL(file))
-      setAdditionalImagePreviews((prev) => [...prev, ...newPreviews])
-    }
+    setAdditionalImages(files) // Store actual File objects, not preview URLs
+    
+    // Create preview URLs for display only (don't store these in database)
+    const previewUrls = files.map(file => URL.createObjectURL(file))
+    setAdditionalImagePreviews(previewUrls)
   }
 
   const removeAdditionalImage = (index) => {
@@ -265,45 +268,67 @@ function FlashsaleForm() {
     setFormData((prev) => ({ ...prev, features: prev.features.filter((f) => f !== featureToRemove) }))
   }
 
+  const uploadImageToFirebase = async (file) => {
+    const storage = getStorage()
+    const fileExtension = file.name.split('.').pop()
+    const fileName = `${uuidv4()}.${fileExtension}`
+    const storageRef = ref(storage, `products/${fileName}`)
+    
+    await uploadBytes(storageRef, file)
+    const downloadURL = await getDownloadURL(storageRef)
+    return downloadURL
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setSubmitting(true)
+    setLoading(true)
     setError("")
 
     try {
-      const calculatedDiscount =
-        formData.originalPrice && formData.currentPrice && formData.originalPrice > formData.currentPrice
-          ? Number((formData.originalPrice - formData.currentPrice).toFixed(2))
-          : 0
+      // Upload main image
+      let mainImageUrl = ""
+      if (mainImage) {
+        mainImageUrl = await uploadImageToFirebase(mainImage)
+      }
+
+      // Upload ALL additional images to Firebase Storage
+      let additionalImageUrls = []
+      if (additionalImages.length > 0) {
+        const uploadPromises = additionalImages.map(file => uploadImageToFirebase(file))
+        additionalImageUrls = await Promise.all(uploadPromises)
+      }
+
+      // Calculate discount
+      const discountAmount = formData.originalPrice && formData.currentPrice 
+        ? ((formData.originalPrice - formData.currentPrice) / formData.originalPrice) * 100 
+        : 0
 
       const productData = {
         ...formData,
-        discount: calculatedDiscount,
-        productId: productId,
-        rating: formData.rating || 0,
-        reviewsCount: formData.reviewsCount || 0,
+        productId,
+        image: mainImageUrl,
+        images: additionalImageUrls, // Only Firebase URLs, no blob URLs
+        discount: Math.round(discountAmount),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        rating: 0,
+        reviewsCount: 0,
         reviews: [],
-        image: mainImage || mainImagePreview || null,
-        images: [...additionalImagePreviews.filter((url) => typeof url === "string"), ...additionalImages],
       }
-
-      console.log("Submitting Flash Sale Product Data:", productData)
 
       if (isEditMode) {
         await updateFlashProduct(id, productData)
       } else {
-        if (!productData.productId) {
-          throw new Error("Product ID is missing.")
-        }
         await addFlashProduct(productData)
       }
 
       navigate("/flashsale")
-    } catch (error) {
-      console.error("Error saving flash sale product:", error)
-      setError(`Failed to save flash sale product: ${error.message}`)
+
+    } catch (err) {
+      console.error("Error saving product:", err)
+      setError("Failed to save product. Please try again.")
     } finally {
-      setSubmitting(false)
+      setLoading(false)
     }
   }
 

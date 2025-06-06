@@ -3,6 +3,7 @@ import { collection, addDoc, updateDoc, doc } from "firebase/firestore";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db } from "../../firebase";
 import { X } from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
 
 const ProductModal = ({ product, onClose, refresh }) => {
     const [form, setForm] = useState({
@@ -17,10 +18,23 @@ const ProductModal = ({ product, onClose, refresh }) => {
     });
 
     const [imageFile, setImageFile] = useState(null);
+    const [additionalImageFiles, setAdditionalImageFiles] = useState([]);
     const [uploading, setUploading] = useState(false);
 
     // Validation error state
     const [error, setError] = useState("");
+
+    // Helper function to upload image to Firebase Storage
+    const uploadImageToFirebase = async (file) => {
+        const fileExtension = file.name.split(".").pop();
+        const fileName = `${uuidv4()}.${fileExtension}`;
+        const storage = getStorage();
+        const storageRef = ref(storage, `products/${fileName}`);
+        
+        await uploadBytes(storageRef, file);
+        const downloadURL = await getDownloadURL(storageRef);
+        return downloadURL;
+    };
 
     // Auto-discount logic
     const handleChange = (e) => {
@@ -65,6 +79,11 @@ const ProductModal = ({ product, onClose, refresh }) => {
         if (file) setImageFile(file);
     };
 
+    const handleAdditionalImagesChange = (e) => {
+        const files = Array.from(e.target.files);
+        setAdditionalImageFiles(files);
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         // Validation: All fields required
@@ -79,39 +98,50 @@ const ProductModal = ({ product, onClose, refresh }) => {
         }
         setError("");
         setUploading(true);
-        let imageUrl = form.image;
-
-        if (imageFile) {
-            try {
-                const storage = getStorage();
-                const storageRef = ref(storage, `products/${imageFile.name}`);
-                await uploadBytes(storageRef, imageFile);
-                imageUrl = await getDownloadURL(storageRef);
-            } catch (error) {
-                console.error("Image upload failed:", error);
-                setUploading(false);
-                return;
-            }
-        }
-
-        const productData = {
-            ...form,
-            image: imageUrl,
-            images: form.images.split(", ").map((img) => img.trim()),
-            currentPrice: Number(form.currentPrice),
-            originalPrice: Number(form.originalPrice),
-            discount: Number(form.discount),
-            stock: Number(form.stock),
-        };
 
         try {
-            product
-                ? await updateDoc(doc(db, "products", product.id), productData)
-                : await addDoc(collection(db, "products"), productData);
+            let imageUrl = form.image;
+
+            // Upload main image if new file is selected
+            if (imageFile) {
+                imageUrl = await uploadImageToFirebase(imageFile);
+            }
+
+            // Handle additional images
+            let additionalImageUrls = [];
+            
+            // If new additional image files are selected, upload them
+            if (additionalImageFiles.length > 0) {
+                const uploadPromises = additionalImageFiles.map(file => uploadImageToFirebase(file));
+                additionalImageUrls = await Promise.all(uploadPromises);
+            } else if (form.images) {
+                // If no new files, use existing URLs (split comma-separated string)
+                additionalImageUrls = form.images.split(", ")
+                    .map(img => img.trim())
+                    .filter(img => img && !img.startsWith('blob:')); // Filter out blob URLs
+            }
+
+            const productData = {
+                ...form,
+                image: imageUrl,
+                images: additionalImageUrls,
+                currentPrice: Number(form.currentPrice),
+                originalPrice: Number(form.originalPrice),
+                discount: Number(form.discount),
+                stock: Number(form.stock),
+            };
+
+            if (product) {
+                await updateDoc(doc(db, "products", product.id), productData);
+            } else {
+                await addDoc(collection(db, "products"), productData);
+            }
+            
             refresh();
             onClose();
         } catch (error) {
             console.error("Error saving product:", error);
+            setError("Failed to save product. Please try again.");
         } finally {
             setUploading(false);
         }
@@ -137,19 +167,34 @@ const ProductModal = ({ product, onClose, refresh }) => {
                         <div className="col-span-2 text-red-600 text-center">{error}</div>
                     )}
 
-                    {/* Image Upload */}
+                    {/* Main Image Upload */}
                     <div className="col-span-2">
-                        <label className="block text-gray-700 text-lg font-semibold mb-2">Product Image</label>
+                        <label className="block text-gray-700 text-lg font-semibold mb-2">Main Product Image</label>
                         <input type="file" accept="image/*" onChange={handleImageChange} className="w-full p-3 border rounded-lg text-lg" />
                         {form.image && !imageFile && (
                             <img src={form.image} alt="Current" className="mt-3 w-24 h-24 object-cover rounded-lg border" />
                         )}
                     </div>
 
-                    {/* Image URLs */}
+                    {/* Additional Images Upload */}
+                    <div className="col-span-2">
+                        <label className="block text-gray-700 text-lg font-semibold mb-2">Additional Images</label>
+                        <input 
+                            type="file" 
+                            accept="image/*" 
+                            multiple 
+                            onChange={handleAdditionalImagesChange} 
+                            className="w-full p-3 border rounded-lg text-lg" 
+                        />
+                        <p className="text-sm text-gray-500 mt-1">
+                            {additionalImageFiles.length > 0 ? `${additionalImageFiles.length} file(s) selected` : "Select multiple images"}
+                        </p>
+                    </div>
+
+                    {/* Image URLs Textarea (for manual entry) */}
                     <textarea
                         name="images"
-                        placeholder="Image URLs (comma separated)"
+                        placeholder="Or enter image URLs (comma separated)"
                         className="col-span-2 p-3 border rounded-lg text-lg white-space: pre-wrap"
                         value={form.images}
                         onChange={handleChange}
