@@ -182,7 +182,6 @@ function FlashsaleForm() {
   const handleInputChange = (e) => {
     const { name, value } = e.target
     const numericFields = ["currentPrice", "originalPrice", "stock"]
-
     if (numericFields.includes(name)) {
       setFormData((prev) => ({
         ...prev,
@@ -195,7 +194,6 @@ function FlashsaleForm() {
       }))
     }
   }
-
   const handleMainImageChange = (e) => {
     const file = e.target.files[0]
     if (file) {
