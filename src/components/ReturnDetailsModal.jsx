@@ -34,15 +34,11 @@ export function ReturnDetailsModal({
     itemDetails,
     isLoadingDetails,
     fetchError,
+    qrCode,
+    qrGeneratedAt,
+    receivedAt,
+    refundAmount,
   } = request
-
-  const handleApprove = () => {
-    onProcess(id, 'Approved');
-  }
-
-  const handleDisapprove = () => {
-    onProcess(id, 'Disapproved');
-  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
@@ -74,22 +70,40 @@ export function ReturnDetailsModal({
 
           {/* Request Info */}
           <div className="p-4 border rounded-md bg-gray-50">
-             <h3 className="text-sm font-medium text-gray-500 mb-3">Request Information</h3>
-             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                <p><span className="font-medium text-gray-700">Request ID:</span> <span className="font-mono">{id}</span></p>
-                <p><span className="font-medium text-gray-700">Requested At:</span> {formatDate(requestedAt)}</p>
-                <p><span className="font-medium text-gray-700">Status:</span>
-                    <span className={`ml-1 px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        status === 'Approved' ? 'bg-green-100 text-green-800' :
-                        status === 'Disapproved' ? 'bg-red-100 text-red-800' :
-                        'bg-yellow-100 text-yellow-800' // Pending
-                      }`}>
-                        {status}
-                    </span>
-                </p>
-                <p><span className="font-medium text-gray-700">Reason:</span> {reason || "N/A"}</p>
-             </div>
-             {request.processedAt && (
+            <h3 className="text-sm font-medium text-gray-500 mb-3">Request Information</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <p><span className="font-medium text-gray-700">Request ID:</span> <span className="font-mono">{id}</span></p>
+              <p><span className="font-medium text-gray-700">Requested At:</span> {formatDate(requestedAt)}</p>
+              <p><span className="font-medium text-gray-700">Status:</span>
+                <span className={`ml-1 px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                  status === 'Approved' ? 'bg-green-100 text-green-800' :
+                  status === 'Received' ? 'bg-blue-100 text-blue-800' :
+                  status === 'Disapproved' ? 'bg-red-100 text-red-800' :
+                  'bg-yellow-100 text-yellow-800' // Pending
+                }`}>
+                  {status}
+                </span>
+              </p>
+              <p><span className="font-medium text-gray-700">Reason:</span> {reason || "N/A"}</p>
+            </div>
+            
+            {/* QR Code Info */}
+            {qrCode && (
+              <div className="mt-3 pt-3 border-t">
+                <p className="text-sm"><span className="font-medium text-gray-700">QR Code Generated:</span> {formatDate(qrGeneratedAt)}</p>
+                <p className="text-sm"><span className="font-medium text-gray-700">QR Code:</span> <span className="font-mono text-xs">{qrCode}</span></p>
+              </div>
+            )}
+            
+            {/* Refund Info */}
+            {status === 'Received' && refundAmount && (
+              <div className="mt-3 pt-3 border-t">
+                <p className="text-sm"><span className="font-medium text-gray-700">Received At:</span> {formatDate(receivedAt)}</p>
+                <p className="text-sm"><span className="font-medium text-gray-700">Refund Amount:</span> <span className="font-semibold text-green-600">${refundAmount.toFixed(2)}</span></p>
+              </div>
+            )}
+            
+            {request.processedAt && (
                  <p className="text-sm mt-2"><span className="font-medium text-gray-700">Processed At:</span> {formatDate(request.processedAt)}</p>
              )}
              {status !== 'Pending' && request.adminMessage && (
@@ -156,7 +170,7 @@ export function ReturnDetailsModal({
              )}
           </div>
 
-          {/* Admin Action Area (only if status is Pending) */}
+          {/* Admin Action Area - Updated conditions */}
           {status === 'Pending' && (
             <div className="p-4 border rounded-md bg-blue-50">
               <Label htmlFor="adminMessage" className="text-sm font-medium text-gray-700 mb-2 block">Admin Message (Optional)</Label>
@@ -172,7 +186,7 @@ export function ReturnDetailsModal({
                 <Button
                   variant="outline"
                   className="text-red-600 border-red-300 hover:bg-red-50 hover:text-red-700"
-                  onClick={handleDisapprove}
+                  onClick={() => onProcess(id, 'Disapproved')}
                   disabled={isProcessing}
                 >
                   {isProcessing ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : <ThumbsDown className="h-4 w-4 mr-2" />}
@@ -181,13 +195,28 @@ export function ReturnDetailsModal({
                 <Button
                   variant="outline"
                   className="text-green-600 border-green-300 hover:bg-green-50 hover:text-green-700"
-                  onClick={handleApprove}
+                  onClick={() => onProcess(id, 'Approved')}
                   disabled={isProcessing}
                 >
                    {isProcessing ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : <ThumbsUp className="h-4 w-4 mr-2" />}
-                  Approve
+                  Approve & Generate QR
                 </Button>
               </div>
+            </div>
+          )}
+          
+          {status === 'Approved' && (
+            <div className="p-4 border rounded-md bg-green-50">
+              <p className="text-sm text-green-700 mb-3">Return approved. Customer can use QR code for return shipping.</p>
+              <Button
+                variant="outline"
+                className="text-purple-600 border-purple-300 hover:bg-purple-50"
+                onClick={() => onProcess(id, 'Received')}
+                disabled={isProcessing}
+              >
+                {isProcessing ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : <Package className="h-4 w-4 mr-2" />}
+                Mark as Received & Process Refund
+              </Button>
             </div>
           )}
         </div>

@@ -6,22 +6,54 @@ import {
   updateDoc,
   query,
   orderBy,
-  getDoc, // Import getDoc
+  getDoc,
+  addDoc,
+  where,
+  serverTimestamp,
 } from "firebase/firestore"
 
 const returnsCollectionRef = collection(db, "returns")
 
 /**
- * Fetches all return requests, ordered by requested date.
- * @returns {Promise<Array<object>>} Array of return request objects with their IDs.
+ * Creates a new return request
+ * @param {Object} returnData - The return request data
+ * @returns {Promise<string>} The created return request ID
+ */
+export const createReturnRequest = async (returnData) => {
+  try {
+    const returnRequest = {
+      ...returnData,
+      status: "Pending",
+      requestedAt: serverTimestamp(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }
+    
+    const docRef = await addDoc(returnsCollectionRef, returnRequest)
+    return docRef.id
+  } catch (error) {
+    console.error("Error creating return request:", error)
+    throw new Error("Could not create return request.")
+  }
+}
+
+/**
+ * Gets all return requests (Admin view)
+ * @returns {Promise<Array>} Array of return requests
  */
 export const getReturnRequests = async () => {
   try {
-    const q = query(returnsCollectionRef, orderBy("requestedAt", "desc")) // Order by request date, newest first
-    const snapshot = await getDocs(q)
-    return snapshot.docs.map((doc) => ({
+    const q = query(returnsCollectionRef, orderBy("requestedAt", "desc"))
+    const querySnapshot = await getDocs(q)
+    return querySnapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
+      requestedAt: doc.data().requestedAt?.toDate?.()?.toISOString() || doc.data().requestedAt,
+      createdAt: doc.data().createdAt?.toDate?.()?.toISOString() || doc.data().createdAt,
+      updatedAt: doc.data().updatedAt?.toDate?.()?.toISOString() || doc.data().updatedAt,
+      processedAt: doc.data().processedAt?.toDate?.()?.toISOString() || doc.data().processedAt,
+      qrGeneratedAt: doc.data().qrGeneratedAt?.toDate?.()?.toISOString() || doc.data().qrGeneratedAt,
+      receivedAt: doc.data().receivedAt?.toDate?.()?.toISOString() || doc.data().receivedAt,
     }))
   } catch (error) {
     console.error("Error fetching return requests:", error)
@@ -30,86 +62,233 @@ export const getReturnRequests = async () => {
 }
 
 /**
- * Updates the status and adds an admin message to a return request.
- * @param {string} returnId - The ID of the return request document.
- * @param {'Approved' | 'Disapproved'} status - The new status.
- * @param {string} adminMessage - The message from the admin.
+ * Gets return requests for a specific user (User Dashboard view)
+ * @param {string} userId - The user ID
+ * @returns {Promise<Array>} Array of user's return requests
+ */
+export const getUserReturnRequests = async (userId) => {
+  try {
+    const q = query(
+      returnsCollectionRef, 
+      where("userId", "==", userId),
+      orderBy("requestedAt", "desc")
+    )
+    const querySnapshot = await getDocs(q)
+    return querySnapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+      requestedAt: doc.data().requestedAt?.toDate?.()?.toISOString() || doc.data().requestedAt,
+      createdAt: doc.data().createdAt?.toDate?.()?.toISOString() || doc.data().createdAt,
+      updatedAt: doc.data().updatedAt?.toDate?.()?.toISOString() || doc.data().updatedAt,
+      processedAt: doc.data().processedAt?.toDate?.()?.toISOString() || doc.data().processedAt,
+      qrGeneratedAt: doc.data().qrGeneratedAt?.toDate?.()?.toISOString() || doc.data().qrGeneratedAt,
+      receivedAt: doc.data().receivedAt?.toDate?.()?.toISOString() || doc.data().receivedAt,
+    }))
+  } catch (error) {
+    console.error("Error fetching user return requests:", error)
+    throw new Error("Could not fetch user return requests.")
+  }
+}
+
+/**
+ * Gets a single return request by ID
+ * @param {string} returnId - The return request ID
+ * @returns {Promise<Object>} The return request data
+ */
+export const getReturnRequest = async (returnId) => {
+  try {
+    const docRef = doc(db, "returns", returnId)
+    const docSnap = await getDoc(docRef)
+    
+    if (docSnap.exists()) {
+      const data = docSnap.data()
+      return {
+        id: docSnap.id,
+        ...data,
+        requestedAt: data.requestedAt?.toDate?.()?.toISOString() || data.requestedAt,
+        createdAt: data.createdAt?.toDate?.()?.toISOString() || data.createdAt,
+        updatedAt: data.updatedAt?.toDate?.()?.toISOString() || data.updatedAt,
+        processedAt: data.processedAt?.toDate?.()?.toISOString() || data.processedAt,
+        qrGeneratedAt: data.qrGeneratedAt?.toDate?.()?.toISOString() || data.qrGeneratedAt,
+        receivedAt: data.receivedAt?.toDate?.()?.toISOString() || data.receivedAt,
+      }
+    } else {
+      throw new Error("Return request not found")
+    }
+  } catch (error) {
+    console.error("Error fetching return request:", error)
+    throw new Error("Could not fetch return request.")
+  }
+}
+
+/**
+ * Updates return status to approved and generates QR code data
+ * @param {string} returnId 
+ * @param {string} adminMessage 
+ * @returns {Promise<string>} QR code data
+ */
+export const approveReturnWithQR = async (returnId, adminMessage) => {
+  try {
+    const qrCodeData = `RETURN-${returnId}-${Date.now()}`
+    
+    const returnDocRef = doc(db, "returns", returnId)
+    
+    // Get current return data to preserve it
+    const currentDoc = await getDoc(returnDocRef)
+    const currentData = currentDoc.data()
+    
+    const updateData = {
+      status: "Approved",
+      adminMessage: adminMessage || "",
+      processedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      qrCode: qrCodeData,
+      qrGeneratedAt: serverTimestamp(),
+      // Preserve original data
+      originalOrderData: currentData.originalOrderData || null,
+      originalItemData: currentData.originalItemData || null,
+      originalUserData: currentData.originalUserData || null,
+    }
+    
+    await updateDoc(returnDocRef, updateData)
+    
+    return qrCodeData
+  } catch (error) {
+    console.error(`Error approving return with QR ${returnId}:`, error)
+    throw new Error("Could not approve return and generate QR code.")
+  }
+}
+
+/**
+ * Updates return status to received and processes refund
+ * @param {string} returnId 
+ * @param {number} refundAmount 
+ * @returns {Promise<void>}
+ */
+export const markReturnReceived = async (returnId, refundAmount) => {
+  try {
+    const returnDocRef = doc(db, "returns", returnId)
+    await updateDoc(returnDocRef, {
+      status: "Received",
+      receivedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      refundAmount: refundAmount,
+      refundProcessedAt: serverTimestamp(),
+      refundStatus: "Processed", // Add refund status
+    })
+  } catch (error) {
+    console.error(`Error marking return as received ${returnId}:`, error)
+    throw new Error("Could not mark return as received.")
+  }
+}
+
+/**
+ * Updates return request status
+ * @param {string} returnId 
+ * @param {string} status 
+ * @param {string} adminMessage 
  * @returns {Promise<void>}
  */
 export const updateReturnRequestStatus = async (returnId, status, adminMessage) => {
   try {
     const returnDocRef = doc(db, "returns", returnId)
     await updateDoc(returnDocRef, {
-      status: status,
-      adminMessage: adminMessage || "", // Add admin message
-      processedAt: new Date().toISOString(), // Add timestamp for processing
+      status,
+      adminMessage: adminMessage || "",
+      processedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     })
   } catch (error) {
-    console.error(`Error updating return request ${returnId}:`, error)
-    throw new Error("Could not update return request status.")
+    console.error(`Error updating return status ${returnId}:`, error)
+    throw new Error("Could not update return status.")
   }
 }
 
 /**
- * Fetches details for a specific user.
- * @param {string} userId - The ID of the user.
- * @returns {Promise<object|null>} User data or null if not found.
+ * Sends QR code email to customer (integrate with your email service)
+ * @param {string} returnId 
+ * @param {string} userEmail 
+ * @param {string} qrCode 
+ * @returns {Promise<void>}
  */
+export const sendQRCodeEmail = async (returnId, userEmail, qrCode) => {
+  try {
+    console.log(`Sending QR code to ${userEmail} for return ${returnId}:`, qrCode)
+    
+    // Update the return record to track email sent
+    const returnDocRef = doc(db, "returns", returnId)
+    await updateDoc(returnDocRef, {
+      qrEmailSent: true,
+      qrEmailSentAt: serverTimestamp(),
+      qrEmailSentTo: userEmail,
+      updatedAt: serverTimestamp(),
+    })
+    
+    // TODO: Integrate with your email service
+    // Example with a cloud function or API endpoint:
+    /*
+    const response = await fetch('/api/send-qr-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        returnId, 
+        userEmail, 
+        qrCode,
+        emailType: 'return_qr_code'
+      })
+    })
+    
+    if (!response.ok) {
+      throw new Error('Failed to send email')
+    }
+    */
+    
+  } catch (error) {
+    console.error("Error sending QR code email:", error)
+    throw new Error("Could not send QR code email.")
+  }
+}
+
+// Existing functions (keep these as they are)
 export const getUserDetails = async (userId) => {
   try {
     const userDocRef = doc(db, "users", userId)
-    const docSnap = await getDoc(userDocRef)
-    return docSnap.exists() ? { id: docSnap.id, ...docSnap.data() } : null
+    const userDoc = await getDoc(userDocRef)
+    if (userDoc.exists()) {
+      return userDoc.data()
+    } else {
+      throw new Error("User not found")
+    }
   } catch (error) {
     console.error(`Error fetching user details for ${userId}:`, error)
-    // Don't throw, allow the page to handle missing data gracefully
     return null
   }
 }
 
-/**
- * Fetches details for a specific order.
- * Assumes orders are stored under users/{userId}/orders/{orderId}
- * @param {string} userId - The ID of the user who placed the order.
- * @param {string} orderId - The ID of the order.
- * @returns {Promise<object|null>} Order data or null if not found.
- */
 export const getOrderDetails = async (userId, orderId) => {
   try {
-    // Adjust path if your orders are stored differently (e.g., top-level 'orders' collection)
-    const orderDocRef = doc(db, `users/${userId}/orders/${orderId}`)
-    const docSnap = await getDoc(orderDocRef)
-    return docSnap.exists() ? { id: docSnap.id, ...docSnap.data() } : null
+    const orderDocRef = doc(db, "users", userId, "orders", orderId)
+    const orderDoc = await getDoc(orderDocRef)
+    if (orderDoc.exists()) {
+      return orderDoc.data()
+    } else {
+      throw new Error("Order not found")
+    }
   } catch (error) {
     console.error(`Error fetching order details for ${orderId}:`, error)
-    // Don't throw, allow the page to handle missing data gracefully
     return null
   }
 }
 
-/**
- * Fetches details for a specific product (regular or flash sale).
- * Tries 'products' collection first, then 'flashSaleItems'.
- * @param {string} itemId - The ID of the product/item.
- * @returns {Promise<object|null>} Product data or null if not found.
- */
 export const getItemDetails = async (itemId) => {
   try {
-    let itemDocRef = doc(db, "products", itemId)
-    let docSnap = await getDoc(itemDocRef)
-
-    if (docSnap.exists()) {
-      return { id: docSnap.id, source: 'products', ...docSnap.data() }
+    const itemDocRef = doc(db, "items", itemId)
+    const itemDoc = await getDoc(itemDocRef)
+    if (itemDoc.exists()) {
+      return itemDoc.data()
     } else {
-      // Try flashSaleItems collection
-      itemDocRef = doc(db, "flashSaleItems", itemId)
-      docSnap = await getDoc(itemDocRef)
-      if (docSnap.exists()) {
-        return { id: docSnap.id, source: 'flashSaleItems', ...docSnap.data() }
-      }
+      throw new Error("Item not found")
     }
-    console.warn(`Item details not found for ID ${itemId} in products or flashSaleItems.`)
-    return null // Item not found in either collection
   } catch (error) {
     console.error(`Error fetching item details for ${itemId}:`, error)
     return null

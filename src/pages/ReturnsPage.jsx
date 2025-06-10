@@ -7,20 +7,24 @@ import {
   getUserDetails,
   getOrderDetails,
   getItemDetails,
+  approveReturnWithQR,
+  markReturnReceived,
+  sendQRCodeEmail,
 } from "../firebase/returnsService"
-import { formatDate } from "../utils/dateUtils" // Assuming you have this utility
-import { LoadingState } from "../components/LoadingState" // Assuming you have this
-import { ErrorState } from "../components/ErrorState" // Assuming you have this
-import { Pagination } from "../components/Pagination" // Assuming you have this
-import { ItemsPerPageSelector } from "../components/ItemPerPageSelector" // Assuming you have this
-import { ReturnDetailsModal } from "../components/ReturnDetailsModal" // We'll create this next
-import { ThumbsUp, ThumbsDown, Eye, MessageSquare, RefreshCw, Filter, X, CornerDownLeft } from "lucide-react"
+import { formatDate } from "../utils/dateUtils"
+import { LoadingState } from "../components/LoadingState"
+import { ErrorState } from "../components/ErrorState"
+import { Pagination } from "../components/Pagination"
+import { ItemsPerPageSelector } from "../components/ItemPerPageSelector"
+import { ReturnDetailsModal } from "../components/ReturnDetailsModal"
+import { QRCodeModal } from "../components/QRCodeModal" // New component
+import { ThumbsUp, ThumbsDown, Eye, MessageSquare, RefreshCw, Filter, X, CornerDownLeft, QrCode, Package } from "lucide-react"
 import { Input } from "../../components/ui/input"
 import { Button } from "../../components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select" // Use the shadcn/ui import path
-import { Label } from "../../components/ui/label" // Use the shadcn/ui import path
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select"
+import { Label } from "../../components/ui/label"
 
-const STATUS_OPTIONS = ["Pending", "Approved", "Disapproved"]
+const STATUS_OPTIONS = ["Pending", "Approved", "Received", "Disapproved"]
 
 function ReturnsPage() {
   const [returns, setReturns] = useState([])
@@ -30,6 +34,8 @@ function ReturnsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [processingReturnId, setProcessingReturnId] = useState(null) // For loading state on approve/disapprove
   const [adminMessage, setAdminMessage] = useState("") // Message for approval/disapproval
+  const [qrModalOpen, setQrModalOpen] = useState(false)
+  const [generatedQR, setGeneratedQR] = useState(null)
 
   // Filtering & Pagination
   const [statusFilter, setStatusFilter] = useState("all") // Default to 'all'
@@ -115,39 +121,96 @@ function ReturnsPage() {
 
   const handleProcessReturn = async (returnId, newStatus) => {
     if (!returnId) return
-    if (newStatus !== 'Approved' && newStatus !== 'Disapproved') return; // Ensure valid status
+    if (!["Approved", "Disapproved", "Received"].includes(newStatus)) return
 
-    const confirmationText = newStatus === 'Approved'
-      ? "Are you sure you want to approve this return request?"
-      : "Are you sure you want to disapprove this return request?";
+    const confirmationText = 
+      newStatus === 'Approved' ? "Are you sure you want to approve this return request and generate QR code?" :
+      newStatus === 'Received' ? "Are you sure you want to mark this return as received and process refund?" :
+      "Are you sure you want to disapprove this return request?"
 
-    if (!window.confirm(confirmationText)) {
-      return;
-    }
+    if (!window.confirm(confirmationText)) return
 
-
-    setProcessingReturnId(returnId) // Show loading indicator on the specific row/modal
+    setProcessingReturnId(returnId)
+    
     try {
-      await updateReturnRequestStatus(returnId, newStatus, adminMessage)
-      // Update local state
-      setReturns((prev) =>
-        prev.map((req) =>
-          req.id === returnId ? { ...req, status: newStatus, adminMessage: adminMessage } : req
+      if (newStatus === 'Approved') {
+        // Generate QR code for approved returns
+        const qrCode = await approveReturnWithQR(returnId, adminMessage)
+        
+        // Update local state
+        setReturns((prev) =>
+          prev.map((req) =>
+            req.id === returnId ? { 
+              ...req, 
+              status: newStatus, 
+              adminMessage: adminMessage,
+              qrCode: qrCode,
+              qrGeneratedAt: new Date().toISOString()
+            } : req
+          )
         )
-      )
+        
+        // Show QR code modal
+        const returnRequest = returns.find(r => r.id === returnId)
+        setGeneratedQR({
+          returnId,
+          qrCode,
+          returnRequest
+        })
+        setQrModalOpen(true)
+        
+      } else if (newStatus === 'Received') {
+        // Calculate refund amount (you'll need to implement this logic)
+        const returnRequest = returns.find(r => r.id === returnId)
+        const refundAmount = returnRequest.itemPrice * returnRequest.itemQuantity
+        
+        await markReturnReceived(returnId, refundAmount)
+        
+        // Update local state
+        setReturns((prev) =>
+          prev.map((req) =>
+            req.id === returnId ? { 
+              ...req, 
+              status: newStatus,
+              receivedAt: new Date().toISOString(),
+              refundAmount: refundAmount
+            } : req
+          )
+        )
+        
+        alert(`Return marked as received. Refund of $${refundAmount.toFixed(2)} will be processed.`)
+        
+      } else {
+        // Regular disapproval
+        await updateReturnRequestStatus(returnId, newStatus, adminMessage)
+        setReturns((prev) =>
+          prev.map((req) =>
+            req.id === returnId ? { ...req, status: newStatus, adminMessage: adminMessage } : req
+          )
+        )
+      }
+
       // Update modal state if open
       if (selectedReturn && selectedReturn.id === returnId) {
         setSelectedReturn((prev) => ({ ...prev, status: newStatus, adminMessage: adminMessage }))
       }
-      // Optionally close modal after processing
-      // setIsModalOpen(false);
-      // setSelectedReturn(null);
-      setAdminMessage("") // Clear message input
+      
+      setAdminMessage("")
     } catch (err) {
       console.error("Error processing return:", err)
-      alert(`Failed to ${newStatus.toLowerCase()} return. Please try again.`) // Show error to user
+      alert(`Failed to ${newStatus.toLowerCase()} return. Please try again.`)
     } finally {
-      setProcessingReturnId(null) // Hide loading indicator
+      setProcessingReturnId(null)
+    }
+  }
+
+  const handleSendQREmail = async (returnId, userEmail, qrCode) => {
+    try {
+      await sendQRCodeEmail(returnId, userEmail, qrCode)
+      alert("QR code sent to customer's email!")
+    } catch (error) {
+      console.error("Failed to send QR code email:", error)
+      alert("Failed to send QR code email. Please try again.")
     }
   }
 
@@ -251,6 +314,7 @@ function ReturnsPage() {
                     <td className="px-6 py-4 text-sm whitespace-nowrap">
                       <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
                         req.status === 'Approved' ? 'bg-green-100 text-green-800' :
+                        req.status === 'Received' ? 'bg-blue-100 text-blue-800' :
                         req.status === 'Disapproved' ? 'bg-red-100 text-red-800' :
                         'bg-yellow-100 text-yellow-800' // Pending
                       }`}>
@@ -262,6 +326,7 @@ function ReturnsPage() {
                         <Button variant="outline" size="sm" onClick={() => handleViewDetails(req)} title="View Details">
                           <Eye className="w-4 h-4" />
                         </Button>
+                        
                         {req.status === 'Pending' && (
                           <>
                             <Button
@@ -270,7 +335,7 @@ function ReturnsPage() {
                               className="text-green-600 border-green-300 hover:bg-green-50 hover:text-green-700"
                               onClick={() => handleProcessReturn(req.id, 'Approved')}
                               disabled={processingReturnId === req.id}
-                              title="Approve"
+                              title="Approve & Generate QR"
                             >
                               {processingReturnId === req.id ? <Loader2 className="w-4 h-4 animate-spin"/> : <ThumbsUp className="w-4 h-4" />}
                             </Button>
@@ -283,6 +348,37 @@ function ReturnsPage() {
                               title="Disapprove"
                             >
                                {processingReturnId === req.id ? <Loader2 className="w-4 h-4 animate-spin"/> : <ThumbsDown className="w-4 h-4" />}
+                            </Button>
+                          </>
+                        )}
+                        
+                        {req.status === 'Approved' && req.qrCode && (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                              onClick={() => {
+                                setGeneratedQR({
+                                  returnId: req.id,
+                                  qrCode: req.qrCode,
+                                  returnRequest: req
+                                })
+                                setQrModalOpen(true)
+                              }}
+                              title="View QR Code"
+                            >
+                              <QrCode className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-purple-600 border-purple-300 hover:bg-purple-50"
+                              onClick={() => handleProcessReturn(req.id, 'Received')}
+                              disabled={processingReturnId === req.id}
+                              title="Mark as Received & Refund"
+                            >
+                              {processingReturnId === req.id ? <Loader2 className="w-4 h-4 animate-spin"/> : <Package className="w-4 h-4" />}
                             </Button>
                           </>
                         )}
@@ -300,7 +396,7 @@ function ReturnsPage() {
             </tbody>
           </table>
         </div>
-         {/* Table Footer with Pagination Info */}
+        {/* Table Footer with Pagination Info */}
          <div className="flex items-center justify-between px-6 py-3 border-t border-gray-200 bg-gray-50">
             <p className="text-sm text-gray-600">
               Showing <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span>
@@ -325,6 +421,21 @@ function ReturnsPage() {
           adminMessage={adminMessage}
           setAdminMessage={setAdminMessage}
           isProcessing={processingReturnId === selectedReturn.id}
+        />
+      )}
+
+      {/* QR Code Modal */}
+      {generatedQR && (
+        <QRCodeModal
+          isOpen={qrModalOpen}
+          onClose={() => {
+            setQrModalOpen(false)
+            setGeneratedQR(null)
+          }}
+          qrData={generatedQR.qrCode}
+          returnId={generatedQR.returnId}
+          returnRequest={generatedQR.returnRequest}
+          onSendEmail={handleSendQREmail}
         />
       )}
     </div>
