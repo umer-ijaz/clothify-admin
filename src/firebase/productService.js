@@ -9,6 +9,7 @@ import {
   deleteDoc,
   query,
   orderBy,
+  runTransaction,
   setDoc,
 } from "firebase/firestore";
 import {
@@ -249,5 +250,86 @@ export const deleteProduct = async (id) => {
   } catch (error) {
     console.error(`Error deleting product ${id}:`, error);
     throw error;
+  }
+}
+
+/**
+ * Deducts stock for a given product.
+ * @param {string} productId The ID of the product.
+ * @param {number} quantityToDeduct The quantity to deduct.
+ * @param {boolean} isFlashSale Whether the product is a flash sale item.
+ * @returns {Promise<void>}
+ */
+export const deductProductStock = async (productId, quantityToDeduct, isFlashSale = false) => {
+  const productCollectionName = isFlashSale ? "flashSaleItems" : "products";
+  const productRef = doc(db, productCollectionName, productId);
+
+  console.log(`Attempting to deduct stock for productId: ${productId} from collection: ${productCollectionName}, quantity: ${quantityToDeduct}`);
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const productDoc = await transaction.get(productRef);
+      if (!productDoc.exists()) {
+        console.error(`Product ${productId} not found in ${productCollectionName}`);
+        throw new Error(`Product ${productId} not found in ${productCollectionName}`);
+      }
+
+      const productData = productDoc.data();
+      const currentStock = productData.stock;
+
+      if (typeof currentStock !== 'number') {
+        console.error(`Stock for product ${productId} in ${productCollectionName} is not a number:`, currentStock);
+        throw new Error(`Stock for product ${productId} is not a number.`);
+      }
+      
+      if (currentStock < quantityToDeduct) {
+        console.warn(`Stock for ${productId} (${currentStock}) in ${productCollectionName} is less than quantity to deduct (${quantityToDeduct}). Stock will be set to 0 or go negative if not capped.`);
+      }
+
+      const newStock = Math.max(0, currentStock - quantityToDeduct); 
+      transaction.update(productRef, { stock: newStock, updatedAt: new Date().toISOString() });
+      console.log(`Stock for product ${productId} in ${productCollectionName} updated from ${currentStock} to ${newStock}.`);
+    });
+  } catch (error) {
+    console.error(`Failed to deduct stock for product ${productId} in ${productCollectionName}:`, error);
+    throw error; 
+  }
+};
+
+/**
+ * Processes stock deduction for all items in an order.
+ * @param {string} orderId The ID of the order.
+ * // Assuming order items have productId, quantity, and an indicator for flashSale
+ * @param {Array<Object>} orderItems Array of items in the order. 
+ *                                   Example item: { productId: 'xyz', quantity: 1, isFlashSale: false }
+ * @returns {Promise<void>}
+ */
+export const processStockDeductionForOrder = async (orderItems) => {
+  if (!orderItems || orderItems.length === 0) {
+    console.log("No items in order to deduct stock.");
+    return;
+  }
+  console.log("processStockDeductionForOrder received items:", JSON.stringify(orderItems, null, 2));
+
+  const stockDeductionPromises = orderItems.map(item => {
+    if (!item.productId || typeof item.quantity !== 'number') { // Ensure quantity is a number
+      console.error("Order item is missing productId or has invalid quantity:", JSON.stringify(item, null, 2));
+      return Promise.resolve(); // Skip this item
+    }
+
+    // Critical: Determine if the item is a flash sale item.
+    // This relies on 'item.isFlashSale' being present and boolean.
+    const isFlash = typeof item.isFlashSale === 'boolean' ? item.isFlashSale : false; 
+    
+    console.log(`Deducting stock for item: ${item.productId}, quantity: ${item.quantity}, isFlashSale: ${isFlash} (original item.isFlashSale: ${item.isFlashSale})`);
+    return deductProductStock(item.productId, item.quantity, isFlash);
+  });
+
+  try {
+    await Promise.all(stockDeductionPromises);
+    console.log("Stock deduction processed successfully for order items.");
+  } catch (error) {
+    console.error("Error during stock deduction for one or more items:", error);
+    // Decide if you want to throw an error here to indicate partial failure
   }
 };

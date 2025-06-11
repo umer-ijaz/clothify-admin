@@ -133,11 +133,18 @@ function ReturnsPage() {
     setProcessingReturnId(returnId)
     
     try {
+      const returnRequest = returns.find(r => r.id === returnId); // Find the request first
+
+      if (!returnRequest) {
+        console.error("Return request not found in local state:", returnId);
+        alert("Error: Could not find the return request to process.");
+        setProcessingReturnId(null);
+        return;
+      }
+
       if (newStatus === 'Approved') {
-        // Generate QR code for approved returns
         const qrCode = await approveReturnWithQR(returnId, adminMessage)
         
-        // Update local state
         setReturns((prev) =>
           prev.map((req) =>
             req.id === returnId ? { 
@@ -145,34 +152,30 @@ function ReturnsPage() {
               status: newStatus, 
               adminMessage: adminMessage,
               qrCode: qrCode,
-              qrGeneratedAt: new Date().toISOString()
+              qrGeneratedAt: new Date().toISOString() // Or use serverTimestamp if available from approveReturnWithQR
             } : req
           )
         )
         
-        // Show QR code modal
-        const returnRequest = returns.find(r => r.id === returnId)
-        setGeneratedQR({
+        setGeneratedQR({ // Ensure returnRequest here is the one found and updated
           returnId,
           qrCode,
-          returnRequest
+          returnRequest: returns.find(r => r.id === returnId) // Re-find or use the updated one
         })
         setQrModalOpen(true)
         
       } else if (newStatus === 'Received') {
-        // Calculate refund amount (you'll need to implement this logic)
-        const returnRequest = returns.find(r => r.id === returnId)
+        // const returnRequest = returns.find(r => r.id === returnId); // Already found above
         const refundAmount = returnRequest.itemPrice * returnRequest.itemQuantity
         
         await markReturnReceived(returnId, refundAmount)
         
-        // Update local state
         setReturns((prev) =>
           prev.map((req) =>
             req.id === returnId ? { 
               ...req, 
               status: newStatus,
-              receivedAt: new Date().toISOString(),
+              receivedAt: new Date().toISOString(), // Or use serverTimestamp
               refundAmount: refundAmount
             } : req
           )
@@ -180,8 +183,7 @@ function ReturnsPage() {
         
         alert(`Return marked as received. Refund of $${refundAmount.toFixed(2)} will be processed.`)
         
-      } else {
-        // Regular disapproval
+      } else { // Disapproved
         await updateReturnRequestStatus(returnId, newStatus, adminMessage)
         setReturns((prev) =>
           prev.map((req) =>
@@ -190,9 +192,15 @@ function ReturnsPage() {
         )
       }
 
-      // Update modal state if open
       if (selectedReturn && selectedReturn.id === returnId) {
-        setSelectedReturn((prev) => ({ ...prev, status: newStatus, adminMessage: adminMessage }))
+        setSelectedReturn((prev) => ({ 
+          ...prev, 
+          status: newStatus, 
+          adminMessage: adminMessage,
+          // Potentially update other fields like qrCode, receivedAt, refundAmount if modal is open
+          ...(newStatus === 'Approved' && { qrCode: returns.find(r => r.id === returnId)?.qrCode, qrGeneratedAt: new Date().toISOString() }),
+          ...(newStatus === 'Received' && { receivedAt: new Date().toISOString(), refundAmount: returns.find(r => r.id === returnId)?.refundAmount })
+        }));
       }
       
       setAdminMessage("")
