@@ -19,7 +19,7 @@ import {
   deleteObject,
 } from "firebase/storage";
 import { v4 as uuidv4 } from "uuid";
-
+ 
 const productsCollection = collection(db, "products");
 
 // Get all products
