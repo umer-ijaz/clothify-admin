@@ -22,11 +22,12 @@ export const deleteCarouselImage = async (filePath) => {
 };
 
 // Save carousel image metadata (URL and timestamp) to Firestore
-export const saveCarouselImageData = async (id, url) => {
+export const saveCarouselImageData = async (id, url, title) => {
   const docRef = doc(db, "carousel", id);
   await setDoc(docRef, {
     url,
     createdAt: new Date().toISOString(),
+    title,
   });
 };
 

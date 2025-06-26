@@ -101,7 +101,7 @@ const Carousel = () => {
         <ImageIcon className="w-6 h-6 mr-2 text-blue-600" />
         <h1 className="text-2xl font-bold tracking-tight">Carousel Manager</h1>
       </div>
-      <CarouselTitle/>
+      <CarouselTitle />
 
       {/* Upload Section */}
       <div className="p-6 mb-6 bg-white rounded-lg shadow-md">
@@ -170,14 +170,19 @@ const Carousel = () => {
                 htmlFor="image-title"
                 className="block mb-1 text-sm font-medium text-gray-700"
               >
-                Image Title (Optional)
+                Product ID
+                <div className="text-sm text-gray-500">
+                  Enter product Id which can be found during editing of product
+                  or creating of product
+                </div>
               </label>
               <input
                 type="text"
                 id="image-title"
                 value={imageTitle}
+                required
                 onChange={(e) => setImageTitle(e.target.value)}
-                placeholder="Enter a title for this image"
+                placeholder="Enter product Id"
                 className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
