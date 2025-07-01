@@ -22,13 +22,18 @@ import { getFlashProducts } from "../firebase/flashproductService"
 import { getCarouselImages } from "../firebase/carouselService"
 import { fetchAllOrders } from "../firebase/firebaseOrder"
 import { getTaxValue } from "../firebase/taxService"
+import { useDelivery } from "../contexts/DeliveryContext"
+import { useExpressDelivery } from "../contexts/ExpressDeliveryContext"
 
 export default function Dashboard() {
+  const { tax: taxValue } = useTax() || { tax: 0 }
+  const { deliveryPrice } = useDelivery() || { deliveryPrice: 0 }
+  const { expressDeliveryPrice } = useExpressDelivery() || { expressDeliveryPrice: 0 }
+
   const [products, setProducts] = useState([])
   const [flashProducts, setFlashProducts] = useState([])
   const [carouselImages, setCarouselImages] = useState([])
   const [orders, setOrders] = useState([])
-  const [taxValue, setTaxValue] = useState(0)
   const [loading, setLoading] = useState(true)
   const [activeCarouselIndex, setActiveCarouselIndex] = useState(0)
 
@@ -59,13 +64,15 @@ export default function Dashboard() {
           flashProductsData,
           carouselImagesData,
           ordersData,
-          tax
+          tax,
+          delivery
         ] = await Promise.all([
           getProducts(),
           getFlashProducts(),
           getCarouselImages(),
           fetchAllOrders(),
-          getTaxValue()
+          getTaxValue(),
+          getDeliveryPrice()
         ])
 
         setProducts(productsData)
@@ -73,6 +80,7 @@ export default function Dashboard() {
         setCarouselImages(carouselImagesData)
         setOrders(ordersData)
         setTaxValue(tax)
+        setDeliveryPrice(delivery)
 
         // Process regular products stats
         const categories = {}
@@ -687,6 +695,80 @@ export default function Dashboard() {
             <Link to="/tax" className="text-xs text-blue-500 hover:underline">
               Update Tax Settings
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Delivery Price Section */}
+      <section>
+        <div className="flex flex-col items-start justify-between gap-2 mb-4 sm:flex-row sm:items-center">
+          <h2 className="text-xl font-semibold">Delivery Management</h2>
+          <div className="flex gap-2">
+            <Link to="/delivery-price">
+              <button className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                <Truck className="w-4 h-4 mr-2" />
+                Standard Delivery
+              </button>
+            </Link>
+            <Link to="/express-delivery">
+              <button className="inline-flex items-center justify-center rounded-md border border-orange-300 bg-white px-3 py-1.5 text-sm font-medium text-orange-700 hover:bg-orange-50 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2">
+                <Zap className="w-4 h-4 mr-2" />
+                Express Delivery
+              </button>
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {/* Current Tax Rate Card */}
+          <div className="p-4 bg-white rounded-lg shadow-md">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Current Tax Rate</h3>
+              <Percent className="w-4 h-4 text-gray-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">{taxValue}%</div>
+              <p className="text-xs text-gray-500">Applied to all orders</p>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <Link to="/tax" className="text-xs text-blue-500 hover:underline">
+                Update Tax Settings
+              </Link>
+            </div>
+          </div>
+
+          {/* Standard Delivery Price Card */}
+          <div className="p-4 bg-white rounded-lg shadow-md">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Standard Delivery</h3>
+              <Truck className="w-4 h-4 text-blue-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">${deliveryPrice.toFixed(2)}</div>
+              <p className="text-xs text-gray-500">2-5 business days</p>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <Link to="/delivery-price" className="text-xs text-blue-500 hover:underline">
+                Update Standard Delivery
+              </Link>
+            </div>
+          </div>
+
+          {/* Express Delivery Price Card */}
+          <div className="p-4 bg-white rounded-lg shadow-md">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-gray-700">Express Delivery</h3>
+              <Zap className="w-4 h-4 text-orange-500" />
+            </div>
+            <div className="py-2">
+              <div className="text-2xl font-bold">${expressDeliveryPrice.toFixed(2)}</div>
+              <p className="text-xs text-gray-500">Within 24 hours</p>
+            </div>
+            <div className="pt-3 mt-3 border-t">
+              <Link to="/express-delivery" className="text-xs text-orange-500 hover:underline">
+                Update Express Delivery
+              </Link>
+            </div>
           </div>
         </div>
       </section>

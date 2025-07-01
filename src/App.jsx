@@ -30,6 +30,11 @@ import FooterInfo from "./pages/FooterInfo";
 import DeliveryWarrantySettings from "./components/DeliveryWarrantySettings"; // Import the new component
 import ReturnsPage from "./pages/ReturnsPage"; // Import the new page
 import { CornerDownLeft } from "lucide-react"; // Import icon if needed for sidebar
+import { TaxProvider } from "./contexts/TaxContext";
+import { DeliveryProvider } from "./contexts/DeliveryContext";
+import { ExpressDeliveryProvider } from "./contexts/ExpressDeliveryContext";
+import DeliveryPriceManagement from "./pages/DeliveryPriceManagement";
+import ExpressDeliveryManagement from "./pages/ExpressDeliveryManagement";
 
 function App() {
   const { currentUser, loading } = useAuth();
@@ -40,126 +45,174 @@ function App() {
 
   return (
     <Router>
-      <div className="app">
-        {currentUser && <Sidebar />}
-        <div className="main-content">
-          {currentUser && <Header />}
-          <Routes>
-            <Route
-              path="/tax"
-              element={
-                currentUser ? <TaxManagement /> : <Navigate to="/login" />
-              }
-            />
-            <Route
-              path="/login"
-              element={currentUser ? <Navigate to="/" /> : <Login />}
-            />
-            <Route
-              path="/"
-              element={currentUser ? <Dashboard /> : <Navigate to="/login" />}
-            />
-            <Route
-              path="/products"
-              element={currentUser ? <ProductList /> : <Navigate to="/login" />}
-            />
-            <Route
-              path="/footer"
-              element={currentUser ? <FooterInfo /> : <Navigate to="/login" />}
-            />
-            <Route
-              path="/products/add"
-              element={currentUser ? <ProductForm /> : <Navigate to="/login" />}
-            />
-            <Route
-              path="/products/edit/:id"
-              element={currentUser ? <ProductForm /> : <Navigate to="/login" />}
-            />
-            <Route
-              path="/products/:id"
-              element={
-                currentUser ? (
-                  <ProductDetailPage isFlashSale={false} />
-                ) : (
-                  <Navigate to="/login" />
-                )
-              }
-            />
-            <Route
-              path="/carousel"
-              element={currentUser ? <Carousel /> : <Navigate to="/login" />}
-            />
-            <Route
-              path="/order"
-              element={currentUser ? <OrdersPage /> : <Navigate to="/login" />}
-            />
-            <Route
-              path="/aboutus"
-              element={currentUser ? <AboutUs /> : <Navigate to="/login" />}
-            />
-            <Route
-              path="/services"
-              element={
-                currentUser ? <ServicePage /> : <Navigate to="/services" />
-              }
-            />
-            <Route
-              path="/flashsale"
-              element={
-                currentUser ? <FlashsaleList /> : <Navigate to="/login" />
-              }
-            />
-            <Route
-              path="/homeService"
-              element={
-                currentUser ? <HomeServiceManagement /> : <Navigate to="/login" />
-              }
-            />
-            <Route
-              path="/categories"
-              element={
-                currentUser ? <Categories /> : <Navigate to="/login" />
-              }
-            />
-            <Route
-              path="/flashsale/add"
-              element={
-                currentUser ? <FlashsaleForm /> : <Navigate to="/login" />
-              }
-            />
-            <Route path="/home-services" element={<HomeServiceManagement />} />
-            <Route path="/home-service/add" element={<HomeServiceForm />} />
-            <Route path="/home-service/list" element={<HomeServiceList />} />
-            <Route path="/home-service/edit/:id" element={<HomeServiceEdit />} />
-            <Route
-              path="/flashsale/edit/:id"
-              element={
-                currentUser ? <FlashsaleForm /> : <Navigate to="/login" />
-              }
-            />
-            <Route
-              path="/flashsale/:id"
-              element={
-                currentUser ? (
-                  <ProductDetailPage isFlashSale={true} />
-                ) : (
-                  <Navigate to="/login" />
-                )
-              }
-            />
-            <Route
-              path="/delivery-warranty"
-              element={
-                currentUser ? <DeliveryWarrantySettings /> : <Navigate to="/login" />
-              }
-            />
-            <Route
-              path="/returns"
-              element={currentUser ? <ReturnsPage /> : <Navigate to="/login" />}
-            />
-          </Routes>
-        </div>
-      </div>
+      <TaxProvider>
+        <DeliveryProvider>
+          <ExpressDeliveryProvider>
+            <div className="min-h-screen bg-gray-50">
+              {currentUser ? (
+                <div className="flex">
+                  <Sidebar />
+                  <div className="flex-1 flex flex-col">
+                    <Header />
+                    <main className="flex-1 p-6">
+                      <Routes>
+                        <Route
+                          path="/tax"
+                          element={
+                            currentUser ? <TaxManagement /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/login"
+                          element={currentUser ? <Navigate to="/" /> : <Login />}
+                        />
+                        <Route
+                          path="/"
+                          element={
+                            currentUser ? <Dashboard /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/products"
+                          element={
+                            currentUser ? <ProductList /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/footer"
+                          element={
+                            currentUser ? <FooterInfo /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/products/add"
+                          element={
+                            currentUser ? <ProductForm /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/products/edit/:id"
+                          element={
+                            currentUser ? <ProductForm /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/products/:id"
+                          element={
+                            currentUser ? (
+                              <ProductDetailPage isFlashSale={false} />
+                            ) : (
+                              <Navigate to="/login" />
+                            )
+                          }
+                        />
+                        <Route
+                          path="/carousel"
+                          element={
+                            currentUser ? <Carousel /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/order"
+                          element={
+                            currentUser ? <OrdersPage /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/aboutus"
+                          element={
+                            currentUser ? <AboutUs /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/services"
+                          element={
+                            currentUser ? <ServicePage /> : <Navigate to="/services" />
+                          }
+                        />
+                        <Route
+                          path="/flashsale"
+                          element={
+                            currentUser ? <FlashsaleList /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/homeService"
+                          element={
+                            currentUser ? <HomeServiceManagement /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/categories"
+                          element={
+                            currentUser ? <Categories /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/flashsale/add"
+                          element={
+                            currentUser ? <FlashsaleForm /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route path="/home-services" element={<HomeServiceManagement />} />
+                        <Route path="/home-service/add" element={<HomeServiceForm />} />
+                        <Route path="/home-service/list" element={<HomeServiceList />} />
+                        <Route path="/home-service/edit/:id" element={<HomeServiceEdit />} />
+                        <Route
+                          path="/flashsale/edit/:id"
+                          element={
+                            currentUser ? <FlashsaleForm /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/flashsale/:id"
+                          element={
+                            currentUser ? (
+                              <ProductDetailPage isFlashSale={true} />
+                            ) : (
+                              <Navigate to="/login" />
+                            )
+                          }
+                        />
+                        <Route
+                          path="/delivery-warranty"
+                          element={
+                            currentUser ? <DeliveryWarrantySettings /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/returns"
+                          element={
+                            currentUser ? <ReturnsPage /> : <Navigate to="/login" />
+                          }
+                        />
+                        {/* Add the new route */}
+                        <Route
+                          path="/delivery-price"
+                          element={
+                            currentUser ? <DeliveryPriceManagement /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/express-delivery"
+                          element={
+                            currentUser ? <ExpressDeliveryManagement /> : <Navigate to="/login" />
+                          }
+                        />
+                      </Routes>
+                    </main>
+                  </div>
+                </div>
+              ) : (
+                <Routes>
+                  <Route path="/login" element={<Login />} />
+                  <Route path="*" element={<Navigate to="/login" />} />
+                </Routes>
+              )}
+            </div>
+          </ExpressDeliveryProvider>
+        </DeliveryProvider>
+      </TaxProvider>
     </Router>
   );
 }
