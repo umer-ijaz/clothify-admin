@@ -21,7 +21,7 @@ import { getProducts } from "../firebase/productService"
 import { getFlashProducts } from "../firebase/flashproductService"
 import { getCarouselImages } from "../firebase/carouselService"
 import { fetchAllOrders } from "../firebase/firebaseOrder"
-import { getTaxValue } from "../firebase/taxService"
+import { useTax } from "../contexts/TaxContext"
 import { useDelivery } from "../contexts/DeliveryContext"
 import { useExpressDelivery } from "../contexts/ExpressDeliveryContext"
 
@@ -63,24 +63,18 @@ export default function Dashboard() {
           productsData,
           flashProductsData,
           carouselImagesData,
-          ordersData,
-          tax,
-          delivery
+          ordersData
         ] = await Promise.all([
           getProducts(),
           getFlashProducts(),
           getCarouselImages(),
-          fetchAllOrders(),
-          getTaxValue(),
-          getDeliveryPrice()
+          fetchAllOrders()
         ])
 
         setProducts(productsData)
         setFlashProducts(flashProductsData)
         setCarouselImages(carouselImagesData)
         setOrders(ordersData)
-        setTaxValue(tax)
-        setDeliveryPrice(delivery)
 
         // Process regular products stats
         const categories = {}
