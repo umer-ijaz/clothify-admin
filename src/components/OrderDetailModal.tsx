@@ -5,8 +5,8 @@ import type { Order } from "../../src/types/order";
 import type { OrderStatus } from "../../src/types/orderStatus";
 import { formatDate } from "../../src/utils/dateUtils";
 import { useEffect, useRef, useState } from "react";
-import generateInvoicePDF from "../utils/generateInvoiceDownload";
 import { useTax } from "../contexts/TaxContext";
+import { generateInvoicePDF } from "../utils/generateInvoiceDownload";
 
 type OrderDetailsModalProps = {
   order: Order;
@@ -190,7 +190,10 @@ export const OrderDetailsModal = ({
                     </div>
                     <div>
                       <p className="text-sm text-gray-500">Order ID</p>
-                      <p className="text-sm font-medium">{order.id}</p>
+                      <p className="text-sm font-medium">OID-
+                        {removeInvPrefix(order.invoice.invoiceId) +
+                          base62ToLastFour(order.id)}
+                      </p>
                     </div>
                     <div>
                       <p className="text-sm text-gray-500">Invoice ID</p>
@@ -640,3 +643,19 @@ export const OrderDetailsModal = ({
     </div>
   );
 };
+
+function base62ToLastFour(str: string): string {
+  const charset =
+    "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  let result = 0n;
+  for (let i = 0; i < str.length; i++) {
+    const power = BigInt(str.length - i - 1);
+    const value = BigInt(charset.indexOf(str[i]));
+    result += value * 62n ** power;
+  }
+  return result.toString().slice(-4);
+}
+
+function removeInvPrefix(id: string): string {
+  return id.startsWith("INV-") ? id.slice(4) : id;
+}

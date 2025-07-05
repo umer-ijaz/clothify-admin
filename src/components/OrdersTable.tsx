@@ -3,7 +3,7 @@
 import { formatDate } from "../../src/utils/dateUtils";
 import type { Order } from "../../src/types/order";
 import type { OrderStatus } from "../../src/types/orderStatus";
-import OrderStatusBadge  from "./OrderStatusBadge";
+import OrderStatusBadge from "./OrderStatusBadge";
 import { useTax } from "../contexts/TaxContext";
 import { Eye, FileText } from "lucide-react";
 
@@ -80,7 +80,9 @@ export const OrdersTable = ({
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                      {order.id ? order.id.substring(0, 8) + "..." : "N/A"}
+                      OID-
+                      {removeInvPrefix(order.invoice.invoiceId) +
+                        base62ToLastFour(order.id)}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -148,3 +150,19 @@ export const OrdersTable = ({
     </div>
   );
 };
+
+function base62ToLastFour(str: string): string {
+  const charset =
+    "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  let result = 0n;
+  for (let i = 0; i < str.length; i++) {
+    const power = BigInt(str.length - i - 1);
+    const value = BigInt(charset.indexOf(str[i]));
+    result += value * 62n ** power;
+  }
+  return result.toString().slice(-4);
+}
+
+function removeInvPrefix(id: string): string {
+  return id.startsWith("INV-") ? id.slice(4) : id;
+}

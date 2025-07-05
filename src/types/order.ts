@@ -1,22 +1,7 @@
 export interface Order {
-  paymentMethod(paymentMethod: any): import("react").ReactNode;
   id: string;
   userId: string;
   createdAt: string;
-  customerInfo: {
-    address: string;
-    apartment: string;
-    city: string;
-    email: string;
-    name: string;
-    phone: string;
-  };
-  deliveryFee: number;
-  invoice: {
-    date: string;
-    details: string;
-    invoiceId: string;
-  };
   items: Array<{
     id: string;
     image: string;
@@ -24,18 +9,36 @@ export interface Order {
     price: number;
     quantity: number;
   }>;
-  paymentDetails: {
-    time(time: any): import("react").ReactNode;
-    lastFour(lastFour: any): import("react").ReactNode;
-    cardType(cardType: any): import("react").ReactNode;
-    date: string;
-    expectedDelivery: string;
-    status: "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
-    transactionId: string;
-    paymentMethod: string;
+  customerInfo: {
+    name: string;
+    email: string;
+    address: string;
+    city: string;
+    phone: string;
+    country?: string;
+    postcode?: string;
+    companyName?: string;
+    deliveryPreferences?: string;
+    deliveryNotes?: string;
+    accessCodes?: string;
   };
   subtotal: number;
-  status:string;
   tax: number;
+  deliveryFee: number;
   total: number;
+  invoice: {
+    invoiceId: string;
+    details: string;
+    date: string;
+  };
+  paymentMethod: string;
+  paymentDetails: {
+    transactionId: string;
+    date: string;
+    time?: string;
+    status: "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
+    expectedDelivery?: string;
+  };
+  deliveryMethod: string;
+  status: string;
 }
