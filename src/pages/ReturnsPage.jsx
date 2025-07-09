@@ -23,6 +23,7 @@ import { Input } from "../../components/ui/input"
 import { Button } from "../../components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select"
 import { Label } from "../../components/ui/label"
+import {fetchOrdersById} from "../firebase/firebaseOrder";
 
 const STATUS_OPTIONS = ["Pending", "Approved", "Received", "Disapproved"]
 
@@ -48,7 +49,30 @@ function ReturnsPage() {
     setError(null)
     try {
       const data = await getReturnRequests()
-      setReturns(data)
+      const returnsWithOrders = await Promise.all(
+        data.map(async (ret) => {
+          try {
+            const orderData = await fetchOrdersById(ret.userId, ret.orderId)
+            return {
+              ...ret,
+              orderDetails: orderData[0] || null, // First (and only) match
+            }
+          } catch (err) {
+            console.error(`Failed to fetch order for return ${ret.id}`, err)
+            return {
+              ...ret,
+              orderDetails: null,
+            }
+          }
+        })
+      )
+      returnsWithOrders.sort((a, b) => {
+        const dateA = new Date(a.createdAt).getTime();
+        const dateB = new Date(b.createdAt).getTime();
+        return dateB - dateA;
+      });
+      setReturns(returnsWithOrders)
+      console.log(returnsWithOrders);
     } catch (err) {
       setError("Failed to load return requests.")
       console.error(err)
@@ -313,8 +337,8 @@ function ReturnsPage() {
                     <td className="max-w-xs px-6 py-4 text-sm text-gray-500 truncate" title={req.reason}>
                       {req.reason || "N/A"}
                     </td>
-                    <td className="px-6 py-4 font-mono text-sm text-gray-500 whitespace-nowrap" title={req.orderId}>
-                      {req.orderId.substring(0, 8)}...
+                    <td className="px-6 py-4 font-mono text-sm text-gray-500 whitespace-nowrap" title={"OID-"+removeInvPrefix(req.orderDetails.invoice.invoiceId)+base62ToLastFour(req.orderId)}>
+                      {"OID-"+ removeInvPrefix(req.orderDetails.invoice.invoiceId)+base62ToLastFour(req.orderId)}
                     </td>
                     <td className="px-6 py-4 font-mono text-sm text-gray-500 whitespace-nowrap" title={req.userId}>
                       {req.userId.substring(0, 8)}...
@@ -451,3 +475,19 @@ function ReturnsPage() {
 }
 
 export default ReturnsPage
+
+function base62ToLastFour(str) {
+  const charset =
+    "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  let result = 0n;
+  for (let i = 0; i < str.length; i++) {
+    const power = BigInt(str.length - i - 1);
+    const value = BigInt(charset.indexOf(str[i]));
+    result += value * 62n ** power;
+  }
+  return result.toString().slice(-4);
+}
+
+function removeInvPrefix(id) {
+  return id.startsWith("INV-") ? id.slice(4) : id;
+}

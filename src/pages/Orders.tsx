@@ -41,6 +41,11 @@ const OrdersPage = () => {
     const loadOrders = async () => {
       try {
         const allOrders = await fetchAllOrders();
+        allOrders.sort((a, b) => {
+          const dateA = new Date(a.createdAt).getTime();
+          const dateB = new Date(b.createdAt).getTime();
+          return dateB - dateA;
+        });
         setOrders(allOrders);
       } catch (err) {
         setError("Failed to load orders");
