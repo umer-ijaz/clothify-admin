@@ -1,11 +1,9 @@
 "use client";
-
 import { X, Download, FileText } from "lucide-react";
-import type { Order } from "../../src/types/order";
-import type { OrderStatus } from "../../src/types/orderStatus";
-import { formatDate } from "../../src/utils/dateUtils";
+import type { Order } from "../types/order";
+import type { OrderStatus } from "../types/orderStatus";
+import { formatDate } from "../utils/dateUtils";
 import { useEffect, useRef, useState } from "react";
-import { useTax } from "../contexts/TaxContext";
 import { generateInvoicePDF } from "../utils/generateInvoiceDownload";
 
 type OrderDetailsModalProps = {
@@ -26,7 +24,6 @@ export const OrderDetailsModal = ({
   onStatusChange,
 }: OrderDetailsModalProps) => {
   const modalRef = useRef<HTMLDivElement>(null);
-  const { tax } = useTax();
   const [activeTab, setActiveTab] = useState<"details" | "items" | "payment">(
     "details"
   );
@@ -34,11 +31,6 @@ export const OrderDetailsModal = ({
   const safeValue = (value: any, fallback = "N/A") => {
     return value !== undefined && value !== null ? value : fallback;
   };
-
-  const subtotal = order.subtotal ?? 0;
-  const deliveryFee = order.deliveryFee ?? 0;
-  const calculatedTax = (subtotal * (tax || 0)) / 100;
-  const totalWithTax = subtotal + calculatedTax + deliveryFee;
 
   const handleStatusChange = () => {
     if (order.status === "Cancelled") {
@@ -85,7 +77,7 @@ export const OrderDetailsModal = ({
         </span>
         <div
           ref={modalRef}
-          className="inline-block overflow-hidden text-left align-bottom transition-all transform bg-white rounded-lg shadow-xl sm:my-8 sm:align-middle sm:max-w-5xl sm:w-full"
+          className="inline-block overflow-hidden text-left align-bottom transition-all transform bg-white rounded-lg shadow-xl sm:my-8 sm:align-middle sm:max-w-6xl sm:w-full"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Close button */}
@@ -112,25 +104,28 @@ export const OrderDetailsModal = ({
                   {order.invoice?.invoiceId}
                 </span>
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                  ID: {order.id.substring(0, 8)}...
+                  ID:{" "}
+                  {"OID-" +
+                    removeInvPrefix(order.invoice.invoiceId) +
+                    base62ToLastFour(order.id)}
                 </span>
               </div>
               <div className="flex items-center space-x-2">
                 <span
-                  className={`px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
-                  ${
-                    order.status === "Pending"
-                      ? "bg-yellow-100 text-yellow-800"
-                      : order.status === "Processing"
-                      ? "bg-blue-100 text-blue-800"
-                      : order.status === "Shipped"
-                      ? "bg-purple-100 text-purple-800"
-                      : order.status === "Delivered"
-                      ? "bg-green-100 text-green-800"
-                      : order.status === "Cancelled"
-                      ? "bg-red-100 text-red-800"
-                      : "bg-gray-100 text-gray-800"
-                  }`}
+                  className={`px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full
+                   ${
+                     order.status === "Pending"
+                       ? "bg-yellow-100 text-yellow-800"
+                       : order.status === "Processing"
+                       ? "bg-blue-100 text-blue-800"
+                       : order.status === "Shipped"
+                       ? "bg-purple-100 text-purple-800"
+                       : order.status === "Delivered"
+                       ? "bg-green-100 text-green-800"
+                       : order.status === "Cancelled"
+                       ? "bg-red-100 text-red-800"
+                       : "bg-gray-100 text-gray-800"
+                   }`}
                 >
                   {order.status}
                 </span>
@@ -190,8 +185,9 @@ export const OrderDetailsModal = ({
                     </div>
                     <div>
                       <p className="text-sm text-gray-500">Order ID</p>
-                      <p className="text-sm font-medium">OID-
-                        {removeInvPrefix(order.invoice.invoiceId) +
+                      <p className="text-sm font-medium">
+                        {"OID-" +
+                          removeInvPrefix(order.invoice.invoiceId) +
                           base62ToLastFour(order.id)}
                       </p>
                     </div>
@@ -214,8 +210,10 @@ export const OrderDetailsModal = ({
                       </p>
                     </div>
                     <div>
-                      <p className="text-sm text-gray-500">Order Status</p>
-                      <p className="text-sm font-medium">{order.status}</p>
+                      <p className="text-sm text-gray-500">Delivery Method</p>
+                      <p className="text-sm font-medium">
+                        {order.deliveryMethod}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -239,10 +237,16 @@ export const OrderDetailsModal = ({
                           <span className="font-medium">Email:</span>{" "}
                           {safeValue(order.customerInfo?.email)}
                         </p>
-                        <p className="text-sm">
+                        <p className="mb-1 text-sm">
                           <span className="font-medium">Phone:</span>{" "}
                           {safeValue(order.customerInfo?.phone)}
                         </p>
+                        {order.customerInfo?.companyName && (
+                          <p className="text-sm">
+                            <span className="font-medium">Company:</span>{" "}
+                            {order.customerInfo.companyName}
+                          </p>
+                        )}
                       </div>
                       <div className="p-4">
                         <h5 className="mb-2 text-sm font-medium">
@@ -252,18 +256,53 @@ export const OrderDetailsModal = ({
                           <span className="font-medium">Address:</span>{" "}
                           {safeValue(order.customerInfo?.address)}
                         </p>
-                        {order.customerInfo?.apartment && (
-                          <p className="mb-1 text-sm">
-                            <span className="font-medium">Apartment:</span>{" "}
-                            {order.customerInfo.apartment}
-                          </p>
-                        )}
-                        <p className="text-sm">
+                        <p className="mb-1 text-sm">
                           <span className="font-medium">City:</span>{" "}
                           {safeValue(order.customerInfo?.city)}
                         </p>
+                        {order.customerInfo?.postcode && (
+                          <p className="mb-1 text-sm">
+                            <span className="font-medium">Postcode:</span>{" "}
+                            {order.customerInfo.postcode}
+                          </p>
+                        )}
+                        {order.customerInfo?.country && (
+                          <p className="text-sm">
+                            <span className="font-medium">Country:</span>{" "}
+                            {order.customerInfo.country}
+                          </p>
+                        )}
                       </div>
                     </div>
+
+                    {/* Delivery Information */}
+                    {(order.customerInfo?.deliveryPreferences ||
+                      order.customerInfo?.deliveryNotes ||
+                      order.customerInfo?.accessCodes) && (
+                      <div className="p-4 border-t">
+                        <h5 className="mb-2 text-sm font-medium">
+                          Delivery Information
+                        </h5>
+                        {order.customerInfo?.deliveryPreferences && (
+                          <p className="mb-1 text-sm">
+                            <span className="font-medium">Preferences:</span>{" "}
+                            {order.customerInfo.deliveryPreferences}
+                          </p>
+                        )}
+                        {order.customerInfo?.deliveryNotes && (
+                          <p className="mb-1 text-sm">
+                            <span className="font-medium">Notes:</span>{" "}
+                            {order.customerInfo.deliveryNotes}
+                          </p>
+                        )}
+                        {order.customerInfo?.accessCodes && (
+                          <p className="text-sm">
+                            <span className="font-medium">Access Codes:</span>{" "}
+                            {order.customerInfo.accessCodes}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -276,26 +315,26 @@ export const OrderDetailsModal = ({
                     <div className="space-y-2">
                       <div className="flex justify-between">
                         <span className="text-sm">Subtotal:</span>
-                        <span className="text-sm">${subtotal.toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sm">Tax ({tax}%):</span>
                         <span className="text-sm">
-                          ${calculatedTax.toFixed(2)}
+                          ${order.subtotal.toFixed(2)}
                         </span>
                       </div>
-                      {deliveryFee > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-sm">Tax:</span>
+                        <span className="text-sm">${order.tax.toFixed(2)}</span>
+                      </div>
+                      {order.deliveryFee > 0 && (
                         <div className="flex justify-between">
                           <span className="text-sm">Delivery Fee:</span>
                           <span className="text-sm">
-                            ${deliveryFee.toFixed(2)}
+                            ${order.deliveryFee.toFixed(2)}
                           </span>
                         </div>
                       )}
                       <div className="pt-2 mt-2 border-t">
                         <div className="flex justify-between font-medium">
                           <span>Total:</span>
-                          <span>${totalWithTax.toFixed(2)}</span>
+                          <span>${order.total.toFixed(2)}</span>
                         </div>
                       </div>
                     </div>
@@ -320,12 +359,6 @@ export const OrderDetailsModal = ({
                           ID
                         </th>
                         <th className="px-4 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-                          Color
-                        </th>
-                        <th className="px-4 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-                          Size
-                        </th>
-                        <th className="px-4 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
                           Price
                         </th>
                         <th className="px-4 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
@@ -342,14 +375,16 @@ export const OrderDetailsModal = ({
                           const itemPrice = item.price ?? 0;
                           const itemQuantity = item.quantity ?? 1;
                           const itemTotal = itemPrice * itemQuantity;
-
                           return (
                             <tr key={index} className="hover:bg-gray-50">
                               <td className="px-4 py-4 whitespace-nowrap">
                                 <div className="flex items-center">
                                   <img
                                     className="object-cover w-10 h-10 rounded-md"
-                                    src={item.image || "/placeholder.svg"}
+                                    src={
+                                      item.image ||
+                                      "/placeholder.svg?height=40&width=40"
+                                    }
                                     alt={item.name}
                                   />
                                   <div className="ml-4">
@@ -362,16 +397,6 @@ export const OrderDetailsModal = ({
                               <td className="px-4 py-4 whitespace-nowrap">
                                 <div className="text-sm text-gray-500">
                                   {safeValue(item.id)}
-                                </div>
-                              </td>
-                              <td className="px-4 py-4 whitespace-nowrap">
-                                <div className="text-sm text-gray-500">
-                                  {safeValue(item.color)}
-                                </div>
-                              </td>
-                              <td className="px-4 py-4 whitespace-nowrap">
-                                <div className="text-sm text-gray-500">
-                                  {safeValue(item.size)}
                                 </div>
                               </td>
                               <td className="px-4 py-4 whitespace-nowrap">
@@ -395,7 +420,7 @@ export const OrderDetailsModal = ({
                       ) : (
                         <tr>
                           <td
-                            colSpan={7}
+                            colSpan={5}
                             className="px-4 py-4 text-sm text-center text-gray-500"
                           >
                             No items found in this order
@@ -406,7 +431,7 @@ export const OrderDetailsModal = ({
                     <tfoot className="bg-gray-50">
                       <tr>
                         <td
-                          colSpan={5}
+                          colSpan={3}
                           className="px-4 py-3 text-sm font-medium text-right text-gray-500"
                         >
                           Subtotal:
@@ -415,27 +440,27 @@ export const OrderDetailsModal = ({
                           colSpan={2}
                           className="px-4 py-3 text-sm font-medium text-left"
                         >
-                          ${subtotal.toFixed(2)}
+                          ${order.subtotal.toFixed(2)}
                         </td>
                       </tr>
                       <tr>
                         <td
-                          colSpan={5}
+                          colSpan={3}
                           className="px-4 py-3 text-sm font-medium text-right text-gray-500"
                         >
-                          Tax ({tax}%):
+                          Tax:
                         </td>
                         <td
                           colSpan={2}
                           className="px-4 py-3 text-sm font-medium text-left"
                         >
-                          ${calculatedTax.toFixed(2)}
+                          ${order.tax.toFixed(2)}
                         </td>
                       </tr>
-                      {deliveryFee > 0 && (
+                      {order.deliveryFee > 0 && (
                         <tr>
                           <td
-                            colSpan={5}
+                            colSpan={3}
                             className="px-4 py-3 text-sm font-medium text-right text-gray-500"
                           >
                             Delivery Fee:
@@ -444,13 +469,13 @@ export const OrderDetailsModal = ({
                             colSpan={2}
                             className="px-4 py-3 text-sm font-medium text-left"
                           >
-                            ${deliveryFee.toFixed(2)}
+                            ${order.deliveryFee.toFixed(2)}
                           </td>
                         </tr>
                       )}
                       <tr>
                         <td
-                          colSpan={5}
+                          colSpan={3}
                           className="px-4 py-3 text-sm font-medium text-right text-gray-900"
                         >
                           Total:
@@ -459,7 +484,7 @@ export const OrderDetailsModal = ({
                           colSpan={2}
                           className="px-4 py-3 text-sm font-medium text-left text-gray-900"
                         >
-                          ${totalWithTax.toFixed(2)}
+                          ${order.total.toFixed(2)}
                         </td>
                       </tr>
                     </tfoot>
@@ -510,27 +535,6 @@ export const OrderDetailsModal = ({
                         )}
                       </div>
                     </div>
-
-                    {/* Card details if available */}
-                    {order.paymentDetails?.cardType && (
-                      <div className="pt-4 mt-4 border-t">
-                        <h5 className="mb-2 text-sm font-medium">
-                          Card Details
-                        </h5>
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                          <div>
-                            <p className="mb-1 text-sm">
-                              <span className="font-medium">Card Type:</span>{" "}
-                              {order.paymentDetails.cardType}
-                            </p>
-                            <p className="mb-1 text-sm">
-                              <span className="font-medium">Last Four:</span>{" "}
-                              {safeValue(order.paymentDetails?.lastFour)}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </div>
 
@@ -543,24 +547,34 @@ export const OrderDetailsModal = ({
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div>
                         <p className="mb-1 text-sm">
+                          <span className="font-medium">Delivery Method:</span>{" "}
+                          {safeValue(order.deliveryMethod)}
+                        </p>
+                        <p className="mb-1 text-sm">
                           <span className="font-medium">Shipping Address:</span>{" "}
                           {safeValue(order.customerInfo?.address)}
                         </p>
-                        {order.customerInfo?.apartment && (
-                          <p className="mb-1 text-sm">
-                            <span className="font-medium">Apartment:</span>{" "}
-                            {order.customerInfo.apartment}
-                          </p>
-                        )}
                         <p className="mb-1 text-sm">
                           <span className="font-medium">City:</span>{" "}
                           {safeValue(order.customerInfo?.city)}
                         </p>
+                        {order.customerInfo?.postcode && (
+                          <p className="mb-1 text-sm">
+                            <span className="font-medium">Postcode:</span>{" "}
+                            {order.customerInfo.postcode}
+                          </p>
+                        )}
+                        {order.customerInfo?.country && (
+                          <p className="mb-1 text-sm">
+                            <span className="font-medium">Country:</span>{" "}
+                            {order.customerInfo.country}
+                          </p>
+                        )}
                       </div>
                       <div>
                         <p className="mb-1 text-sm">
                           <span className="font-medium">Delivery Fee:</span> $
-                          {deliveryFee.toFixed(2)}
+                          {order.deliveryFee.toFixed(2)}
                         </p>
                         {order.paymentDetails?.expectedDelivery && (
                           <p className="mb-1 text-sm">
@@ -568,6 +582,20 @@ export const OrderDetailsModal = ({
                               Expected Delivery:
                             </span>{" "}
                             {order.paymentDetails.expectedDelivery}
+                          </p>
+                        )}
+                        {order.customerInfo?.deliveryPreferences && (
+                          <p className="mb-1 text-sm">
+                            <span className="font-medium">
+                              Delivery Preferences:
+                            </span>{" "}
+                            {order.customerInfo.deliveryPreferences}
+                          </p>
+                        )}
+                        {order.customerInfo?.deliveryNotes && (
+                          <p className="mb-1 text-sm">
+                            <span className="font-medium">Delivery Notes:</span>{" "}
+                            {order.customerInfo.deliveryNotes}
                           </p>
                         )}
                       </div>
@@ -612,14 +640,11 @@ export const OrderDetailsModal = ({
             <button
               type="button"
               className="inline-flex items-center px-4 py-2 text-sm font-medium text-green-700 bg-white border border-green-300 rounded-md shadow-sm hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-              onClick={() =>
-                generateInvoicePDF({ orderData: order, taxRate: tax })
-              }
+              onClick={() => generateInvoicePDF({ orderData: order })}
             >
               <Download className="w-4 h-4 mr-2" />
               Download Invoice
             </button>
-
             {order.status !== "Cancelled" && (
               <button
                 type="button"
@@ -629,7 +654,6 @@ export const OrderDetailsModal = ({
                 Update Status
               </button>
             )}
-
             <button
               type="button"
               className="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
@@ -643,7 +667,6 @@ export const OrderDetailsModal = ({
     </div>
   );
 };
-
 function base62ToLastFour(str: string): string {
   const charset =
     "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";

@@ -36,9 +36,9 @@ export interface Order {
     transactionId: string;
     date: string;
     time?: string;
-    status: "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
+    status: string;
     expectedDelivery?: string;
   };
   deliveryMethod: string;
-  status: string;
+  status: "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
 }
