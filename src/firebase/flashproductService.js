@@ -14,7 +14,7 @@ import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage
 import { v4 as uuidv4 } from "uuid"
 import generateProductId from "../utils/generateCustomIdForProductsAndFlashProducts"
 
-const productsCollectionRef = collection(db, "flashSaleItems")
+const productsCollectionRef = collection(db, "v_flashSaleItems")
 
 // Get all products
 export const getFlashProducts = async () => {
@@ -28,7 +28,7 @@ export const getFlashProducts = async () => {
 
 // Get a single product by its productId
 export const getFlashProduct = async (productId) => {
-  const docRef = doc(db, "flashSaleItems", productId)
+  const docRef = doc(db, "v_flashSaleItems", productId)
   const docSnap = await getDoc(docRef)
 
   if (docSnap.exists()) {
@@ -86,7 +86,7 @@ export const addFlashProduct = async (productData) => {
       updatedAt: new Date().toISOString(),
     }
 
-    const productRef = doc(db, "flashSaleItems", productData.productId)
+    const productRef = doc(db, "v_flashSaleItems", productData.productId)
     await setDoc(productRef, cleanedProductData)
 
     console.log(`Flash sale product added with ID: ${productData.productId}`)
@@ -100,7 +100,7 @@ export const addFlashProduct = async (productData) => {
 // Update a product (id is the productId)
 export const updateFlashProduct = async (productId, productData) => {
   try {
-    const docRef = doc(db, "flashSaleItems", productId)
+    const docRef = doc(db, "v_flashSaleItems", productId)
 
     let imageUrl = productData.image
     if (productData.image instanceof File) {
@@ -140,7 +140,7 @@ export const updateFlashProduct = async (productId, productData) => {
 // Delete a product (id is the productId)
 export const deleteFlashProduct = async (productId) => {
   try {
-    const docRef = doc(db, "flashSaleItems", productId)
+    const docRef = doc(db, "v_flashSaleItems", productId)
     const product = await getFlashProduct(productId)
 
     if (product.image && typeof product.image === 'string' && product.image.includes("firebasestorage")) {

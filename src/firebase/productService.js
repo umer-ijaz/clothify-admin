@@ -20,7 +20,7 @@ import {
 } from "firebase/storage";
 import { v4 as uuidv4 } from "uuid";
  
-const productsCollection = collection(db, "products");
+const productsCollection = collection(db, "v_products");
 
 // Get all products
 export const getProducts = async () => {
@@ -49,7 +49,7 @@ export const getCategories = async (id) => {
 // Get a single product
 export const getProduct = async (id) => {
   try {
-    const docRef = doc(db, "products", id);
+    const docRef = doc(db, "v_products", id);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
       return {
@@ -75,7 +75,7 @@ export const getProduct = async (id) => {
 // Fetch reviews for a specific product
 export const getProductReviews = async (productId) => {
   try {
-    const reviewsRef = collection(db, `products/${productId}/reviews`);
+    const reviewsRef = collection(db, `v_products/${productId}/reviews`);
     const q = query(reviewsRef, orderBy("createdAt", "desc"));
     const querySnapshot = await getDocs(q);
     const reviews = [];
@@ -148,7 +148,7 @@ export const addProduct = async (productData) => {
     };
 
     // Add to Firestore using productId as document ID
-    const productRef = doc(db, "products", productData.productId);
+    const productRef = doc(db, "v_products", productData.productId);
     await setDoc(productRef, cleanedProductData);
 
     return {
@@ -171,10 +171,10 @@ export const updateProduct = async (id, productData) => {
 
     // Check if the id is the same as productId or we need to determine the correct doc reference
     if (id === productData.productId) {
-      productRef = doc(db, "products", id);
+      productRef = doc(db, "v_products", id);
     } else {
       // If we're dealing with old data with firebase-generated IDs
-      productRef = doc(db, "products", id);
+      productRef = doc(db, "v_products", id);
 
       // You could migrate old products to use productId as doc ID here if needed
       // But that's a more complex operation that would need careful handling
@@ -244,7 +244,7 @@ export const deleteProduct = async (id) => {
     }
 
     // Delete the product document (now using productId as document ID)
-    await deleteDoc(doc(db, "products", id));
+    await deleteDoc(doc(db, "v_products", id));
 
     return id;
   } catch (error) {
@@ -261,7 +261,7 @@ export const deleteProduct = async (id) => {
  * @returns {Promise<void>}
  */
 export const deductProductStock = async (productId, quantityToDeduct, isFlashSale = false) => {
-  const productCollectionName = isFlashSale ? "flashSaleItems" : "products";
+  const productCollectionName = isFlashSale ? "v_flashSaleItems" : "v_products";
   const productRef = doc(db, productCollectionName, productId);
 
   console.log(`Attempting to deduct stock for productId: ${productId} from collection: ${productCollectionName}, quantity: ${quantityToDeduct}`);

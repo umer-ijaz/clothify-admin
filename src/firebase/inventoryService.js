@@ -9,7 +9,7 @@ import { doc, runTransaction, collection } from "firebase/firestore";
  * @returns {Promise<void>}
  */
 export const deductProductStock = async (productId, quantityToDeduct, isFlashSale = false) => {
-  const productCollectionName = isFlashSale ? "flashSaleItems" : "products";
+  const productCollectionName = isFlashSale ? "v_flashSaleItems" : "v_products";
   const productRef = doc(db, productCollectionName, productId);
 
   try {

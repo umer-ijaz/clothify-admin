@@ -132,9 +132,9 @@ const ProductModal = ({ product, onClose, refresh }) => {
             };
 
             if (product) {
-                await updateDoc(doc(db, "products", product.id), productData);
+                await updateDoc(doc(db, "v_products", product.id), productData);
             } else {
-                await addDoc(collection(db, "products"), productData);
+                await addDoc(collection(db, "v_products"), productData);
             }
             
             refresh();
@@ -148,45 +148,45 @@ const ProductModal = ({ product, onClose, refresh }) => {
     };
 
     return (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-md z-50 ">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md ">
             <div className="bg-white p-8 rounded-2xl shadow-xl w-[600px] relative transform">
-                <button onClick={onClose} className="absolute top-4 right-4 text-gray-600 hover:text-gray-800 transition">
+                <button onClick={onClose} className="absolute text-gray-600 transition top-4 right-4 hover:text-gray-800">
                     <X size={24} />
                 </button>
-                <h2 className="text-2xl font-semibold mb-6 text-center">{product ? "Edit Product" : "Add Product"}</h2>
+                <h2 className="mb-6 text-2xl font-semibold text-center">{product ? "Edit Product" : "Add Product"}</h2>
                 <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
-                    <input type="text" name="name" placeholder="Product Name" className="col-span-2 p-3 border rounded-lg text-lg" value={form.name} onChange={handleChange} />
-                    <input type="text" name="category" placeholder="Category" className="p-3 border rounded-lg text-lg" value={form.category} onChange={handleChange} />
-                    <input type="number" name="stock" placeholder="Stock" className="p-3 border rounded-lg text-lg" value={form.stock} onChange={handleChange} />
-                    <input type="number" name="currentPrice" placeholder="Current Price" className="p-3 border rounded-lg text-lg" value={form.currentPrice} onChange={handleChange} />
-                    <input type="number" name="originalPrice" placeholder="Original Price" className="p-3 border rounded-lg text-lg" value={form.originalPrice} onChange={handleChange} />
-                    <input type="number" name="discount" placeholder="Discount %" className="p-3 border rounded-lg text-lg" value={form.discount} onChange={handleChange} />
+                    <input type="text" name="name" placeholder="Product Name" className="col-span-2 p-3 text-lg border rounded-lg" value={form.name} onChange={handleChange} />
+                    <input type="text" name="category" placeholder="Category" className="p-3 text-lg border rounded-lg" value={form.category} onChange={handleChange} />
+                    <input type="number" name="stock" placeholder="Stock" className="p-3 text-lg border rounded-lg" value={form.stock} onChange={handleChange} />
+                    <input type="number" name="currentPrice" placeholder="Current Price" className="p-3 text-lg border rounded-lg" value={form.currentPrice} onChange={handleChange} />
+                    <input type="number" name="originalPrice" placeholder="Original Price" className="p-3 text-lg border rounded-lg" value={form.originalPrice} onChange={handleChange} />
+                    <input type="number" name="discount" placeholder="Discount %" className="p-3 text-lg border rounded-lg" value={form.discount} onChange={handleChange} />
 
                     {/* Error Message */}
                     {error && (
-                        <div className="col-span-2 text-red-600 text-center">{error}</div>
+                        <div className="col-span-2 text-center text-red-600">{error}</div>
                     )}
 
                     {/* Main Image Upload */}
                     <div className="col-span-2">
-                        <label className="block text-gray-700 text-lg font-semibold mb-2">Main Product Image</label>
-                        <input type="file" accept="image/*" onChange={handleImageChange} className="w-full p-3 border rounded-lg text-lg" />
+                        <label className="block mb-2 text-lg font-semibold text-gray-700">Main Product Image</label>
+                        <input type="file" accept="image/*" onChange={handleImageChange} className="w-full p-3 text-lg border rounded-lg" />
                         {form.image && !imageFile && (
-                            <img src={form.image} alt="Current" className="mt-3 w-24 h-24 object-cover rounded-lg border" />
+                            <img src={form.image} alt="Current" className="object-cover w-24 h-24 mt-3 border rounded-lg" />
                         )}
                     </div>
 
                     {/* Additional Images Upload */}
                     <div className="col-span-2">
-                        <label className="block text-gray-700 text-lg font-semibold mb-2">Additional Images</label>
+                        <label className="block mb-2 text-lg font-semibold text-gray-700">Additional Images</label>
                         <input 
                             type="file" 
                             accept="image/*" 
                             multiple 
                             onChange={handleAdditionalImagesChange} 
-                            className="w-full p-3 border rounded-lg text-lg" 
+                            className="w-full p-3 text-lg border rounded-lg" 
                         />
-                        <p className="text-sm text-gray-500 mt-1">
+                        <p className="mt-1 text-sm text-gray-500">
                             {additionalImageFiles.length > 0 ? `${additionalImageFiles.length} file(s) selected` : "Select multiple images"}
                         </p>
                     </div>
@@ -195,17 +195,17 @@ const ProductModal = ({ product, onClose, refresh }) => {
                     <textarea
                         name="images"
                         placeholder="Or enter image URLs (comma separated)"
-                        className="col-span-2 p-3 border rounded-lg text-lg white-space: pre-wrap"
+                        className="col-span-2 p-3 text-lg border rounded-lg white-space: pre-wrap"
                         value={form.images}
                         onChange={handleChange}
                     />
 
                     {/* Buttons */}
-                    <div className="col-span-2 flex justify-end space-x-4 mt-4">
-                        <button type="button" className="px-5 py-3 text-lg text-gray-600 hover:text-gray-800 transition" onClick={onClose}>
+                    <div className="flex justify-end col-span-2 mt-4 space-x-4">
+                        <button type="button" className="px-5 py-3 text-lg text-gray-600 transition hover:text-gray-800" onClick={onClose}>
                             Cancel
                         </button>
-                        <button type="submit" className="px-6 py-3 bg-blue-600 text-white text-lg rounded-lg hover:bg-blue-700 transition" disabled={uploading}>
+                        <button type="submit" className="px-6 py-3 text-lg text-white transition bg-blue-600 rounded-lg hover:bg-blue-700" disabled={uploading}>
                             {uploading ? "Uploading..." : "Save"}
                         </button>
                     </div>

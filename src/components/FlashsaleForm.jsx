@@ -1,5 +1,3 @@
-"use client"
-
 import { useState, useEffect } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { addFlashProduct, updateFlashProduct, getFlashProduct } from "../firebase/flashproductService"
@@ -13,11 +11,11 @@ import FlashsaleDetails from "./flashsaleForm/FlashsaleDetails"
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage"
 import { v4 as uuidv4 } from "uuid"
 
+
 function FlashsaleForm() {
   const { id } = useParams()
   const navigate = useNavigate()
   const isEditMode = !!id
-
   const [loading, setLoading] = useState(isEditMode)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
@@ -38,24 +36,17 @@ function FlashsaleForm() {
     reviewsCount: 0,
     brand: "",
     sku: "",
-    sizes: [],
-    outOfStockSizes: [],
-    colors: [],
     description: "",
     material: "",
     features: [],
+    variants: [],
   })
 
   const [mainImage, setMainImage] = useState(null)
   const [mainImagePreview, setMainImagePreview] = useState("")
   const [additionalImages, setAdditionalImages] = useState([])
   const [additionalImagePreviews, setAdditionalImagePreviews] = useState([])
-
-  const [newSize, setNewSize] = useState("")
-  const [newOutOfStockSize, setNewOutOfStockSize] = useState("")
   const [newFeature, setNewFeature] = useState("")
-  const [newColorName, setNewColorName] = useState("")
-  const [newColorHex, setNewColorHex] = useState("#000000")
 
   // Effect to load categories and product data
   useEffect(() => {
@@ -75,11 +66,27 @@ function FlashsaleForm() {
       try {
         setLoading(true)
         const product = await getFlashProduct(id)
-
         if (product.productId) {
           setProductId(product.productId)
         } else {
           setProductId(product.id)
+        }
+
+        // Convert old format to new format if needed
+        let variants = []
+        if (product.variants && Array.isArray(product.variants)) {
+          variants = product.variants
+        } else if (product.colors && Array.isArray(product.colors)) {
+          // Convert old format
+          variants = product.colors.map((color) => ({
+            color: color,
+            sizes: product.sizes || [],
+            outOfStockSizes: product.outOfStockSizes || [],
+            mainImage: null,
+            mainImageFile: null,
+            subImages: [],
+            subImageFiles: [],
+          }))
         }
 
         setFormData({
@@ -94,12 +101,10 @@ function FlashsaleForm() {
           reviewsCount: product.reviewsCount || 0,
           brand: product.brand || "",
           sku: product.sku || "",
-          sizes: product.sizes || [],
-          outOfStockSizes: product.outOfStockSizes || [],
-          colors: product.colors || [],
           description: product.description || "",
           material: product.material || "",
           features: product.features || [],
+          variants: variants,
         })
 
         // If product has a category, immediately set the subcategories
@@ -114,7 +119,6 @@ function FlashsaleForm() {
 
         if (product.image) setMainImagePreview(product.image)
         if (product.images) setAdditionalImagePreviews(product.images)
-
         setInitialLoadComplete(true)
       } catch (error) {
         console.error("Error fetching product:", error)
@@ -126,7 +130,6 @@ function FlashsaleForm() {
 
     const initializeData = async () => {
       const categoriesData = await fetchCategories()
-
       if (isEditMode) {
         await fetchProduct(categoriesData)
       } else {
@@ -158,7 +161,6 @@ function FlashsaleForm() {
             (typeof sub === "string" ? sub.toLowerCase() : sub.title.toLowerCase()) ===
             formData.subcategory.toLowerCase(),
         )
-
         if (!currentSubcategoryExists && formData.subcategory) {
           setFormData((prev) => ({ ...prev, subcategory: "" }))
         }
@@ -173,7 +175,6 @@ function FlashsaleForm() {
 
   useEffect(() => {
     if (!isEditMode && formData.name) {
-      // FlashsaleForm should ALWAYS use "sale" type (sale- prefix)
       const newProductId = generateProductId(formData.name, "sale")
       setProductId(newProductId)
     }
@@ -194,6 +195,7 @@ function FlashsaleForm() {
       }))
     }
   }
+
   const handleMainImageChange = (e) => {
     const file = e.target.files[0]
     if (file) {
@@ -204,55 +206,14 @@ function FlashsaleForm() {
 
   const handleAdditionalImagesChange = (e) => {
     const files = Array.from(e.target.files)
-    setAdditionalImages(files) // Store actual File objects, not preview URLs
-    
-    // Create preview URLs for display only (don't store these in database)
-    const previewUrls = files.map(file => URL.createObjectURL(file))
+    setAdditionalImages(files)
+    const previewUrls = files.map((file) => URL.createObjectURL(file))
     setAdditionalImagePreviews(previewUrls)
   }
 
   const removeAdditionalImage = (index) => {
     setAdditionalImages((prev) => prev.filter((_, i) => i !== index))
     setAdditionalImagePreviews((prev) => prev.filter((_, i) => i !== index))
-  }
-
-  const addSize = () => {
-    if (newSize && !formData.sizes.includes(newSize)) {
-      setFormData((prev) => ({ ...prev, sizes: [...prev.sizes, newSize] }))
-      setNewSize("")
-    }
-  }
-
-  const removeSize = (sizeToRemove) => {
-    setFormData((prev) => ({ ...prev, sizes: prev.sizes.filter((s) => s !== sizeToRemove) }))
-  }
-
-  const addOutOfStockSize = () => {
-    if (newOutOfStockSize && !formData.outOfStockSizes.includes(newOutOfStockSize)) {
-      setFormData((prev) => ({ ...prev, outOfStockSizes: [...prev.outOfStockSizes, newOutOfStockSize] }))
-      setNewOutOfStockSize("")
-    }
-  }
-
-  const removeOutOfStockSize = (sizeToRemove) => {
-    setFormData((prev) => ({ ...prev, outOfStockSizes: prev.outOfStockSizes.filter((s) => s !== sizeToRemove) }))
-  }
-
-  const addColor = () => {
-    if (newColorName && newColorHex) {
-      const newColor = { name: newColorName, hex: newColorHex }
-      if (!formData.colors.some((c) => c.name.toLowerCase() === newColorName.toLowerCase())) {
-        setFormData((prev) => ({ ...prev, colors: [...prev.colors, newColor] }))
-        setNewColorName("")
-        setNewColorHex("#000000")
-      } else {
-        console.warn("Color name already exists")
-      }
-    }
-  }
-
-  const removeColor = (indexToRemove) => {
-    setFormData((prev) => ({ ...prev, colors: prev.colors.filter((_, i) => i !== indexToRemove) }))
   }
 
   const addFeature = () => {
@@ -268,10 +229,10 @@ function FlashsaleForm() {
 
   const uploadImageToFirebase = async (file) => {
     const storage = getStorage()
-    const fileExtension = file.name.split('.').pop()
+    const fileExtension = file.name.split(".").pop()
     const fileName = `${uuidv4()}.${fileExtension}`
-    const storageRef = ref(storage, `products/${fileName}`)
-    
+    const storageRef = ref(storage, `flashSaleItems/${fileName}`)
+
     await uploadBytes(storageRef, file)
     const downloadURL = await getDownloadURL(storageRef)
     return downloadURL
@@ -292,20 +253,48 @@ function FlashsaleForm() {
       // Upload ALL additional images to Firebase Storage
       let additionalImageUrls = []
       if (additionalImages.length > 0) {
-        const uploadPromises = additionalImages.map(file => uploadImageToFirebase(file))
+        const uploadPromises = additionalImages.map((file) => uploadImageToFirebase(file))
         additionalImageUrls = await Promise.all(uploadPromises)
       }
 
+      // Process variants - upload images for each variant
+      const processedVariants = await Promise.all(
+        formData.variants.map(async (variant) => {
+          let mainImageUrl = variant.mainImage
+          if (variant.mainImageFile) {
+            mainImageUrl = await uploadImageToFirebase(variant.mainImageFile)
+          }
+
+          let subImageUrls = []
+          if (variant.subImageFiles.length > 0) {
+            const uploadPromises = variant.subImageFiles.map((file) => uploadImageToFirebase(file))
+            subImageUrls = await Promise.all(uploadPromises)
+          } else {
+            subImageUrls = variant.subImages.filter((url) => typeof url === "string" && !url.startsWith("blob:"))
+          }
+
+          return {
+            color: variant.color,
+            sizes: variant.sizes,
+            outOfStockSizes: variant.outOfStockSizes,
+            mainImage: mainImageUrl,
+            subImages: subImageUrls,
+          }
+        }),
+      )
+
       // Calculate discount
-      const discountAmount = formData.originalPrice && formData.currentPrice 
-        ? ((formData.originalPrice - formData.currentPrice) / formData.originalPrice) * 100 
-        : 0
+      const discountAmount =
+        formData.originalPrice && formData.currentPrice
+          ? ((formData.originalPrice - formData.currentPrice) / formData.originalPrice) * 100
+          : 0
 
       const productData = {
         ...formData,
         productId,
         image: mainImageUrl,
-        images: additionalImageUrls, // Only Firebase URLs, no blob URLs
+        images: additionalImageUrls,
+        variants: processedVariants,
         discount: Math.round(discountAmount),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -321,7 +310,6 @@ function FlashsaleForm() {
       }
 
       navigate("/flashsale")
-
     } catch (err) {
       console.error("Error saving product:", err)
       setError("Failed to save product. Please try again.")
@@ -387,23 +375,7 @@ function FlashsaleForm() {
           removeAdditionalImage={removeAdditionalImage}
         />
 
-        <FlashsaleVariants
-          formData={formData}
-          newSize={newSize}
-          setNewSize={setNewSize}
-          addSize={addSize}
-          removeSize={removeSize}
-          newOutOfStockSize={newOutOfStockSize}
-          setNewOutOfStockSize={setNewOutOfStockSize}
-          addOutOfStockSize={addOutOfStockSize}
-          removeOutOfStockSize={removeOutOfStockSize}
-          newColorName={newColorName}
-          setNewColorName={setNewColorName}
-          newColorHex={newColorHex}
-          setNewColorHex={setNewColorHex}
-          addColor={addColor}
-          removeColor={removeColor}
-        />
+        <FlashsaleVariants formData={formData} setFormData={setFormData} />
 
         <FlashsaleDetails
           formData={formData}

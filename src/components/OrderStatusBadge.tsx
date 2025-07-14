@@ -8,6 +8,7 @@ type OrderStatus =
   | "Processing"
   | "Shipped"
   | "Delivered"
+  | "Ready to Pick Up"
   | "Cancelled";
 
 interface OrderStatusBadgeProps {
@@ -21,6 +22,7 @@ const statusColors: { [key in OrderStatus]: string } = {
   Shipped: "bg-purple-100 text-purple-800",
   Delivered: "bg-green-100 text-green-800",
   Cancelled: "bg-red-100 text-red-800",
+  "Ready to Pick Up": "bg-orange-100 text-orange-800",
 };
 
 const allStatusOptions: OrderStatus[] = [
@@ -29,6 +31,7 @@ const allStatusOptions: OrderStatus[] = [
   "Shipped",
   "Delivered",
   "Cancelled",
+  "Ready to Pick Up",
 ];
 
 const OrderStatusBadge: React.FC<OrderStatusBadgeProps> = ({

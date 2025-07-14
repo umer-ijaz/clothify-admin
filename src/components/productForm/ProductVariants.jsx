@@ -1,174 +1,377 @@
-import React from "react"
-import { Tag, X } from "lucide-react"
 
-function ProductVariants({
-  formData,
-  newSize,
-  setNewSize,
-  addSize,
-  removeSize,
-  newOutOfStockSize,
-  setNewOutOfStockSize,
-  addOutOfStockSize,
-  removeOutOfStockSize,
-  newColorName,
-  setNewColorName,
-  newColorHex,
-  setNewColorHex,
-  addColor,
-  removeColor,
-}) {
+import { useState } from "react"
+import { Tag, X, Plus, ImageIcon, Trash2, Edit2 } from "lucide-react"
+
+function ProductVariants({ formData, setFormData }) {
+  const [newColorName, setNewColorName] = useState("")
+  const [newColorHex, setNewColorHex] = useState("#000000")
+  const [editingVariant, setEditingVariant] = useState(null)
+  const [newSize, setNewSize] = useState("")
+  const [newOutOfStockSize, setNewOutOfStockSize] = useState("")
+
+  const addColorVariant = () => {
+    if (!newColorName.trim()) return
+
+    const newVariant = {
+      color: { name: newColorName, hex: newColorHex },
+      sizes: [],
+      outOfStockSizes: [],
+      mainImage: null,
+      mainImageFile: null,
+      subImages: [],
+      subImageFiles: [],
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      variants: [...(prev.variants || []), newVariant],
+    }))
+
+    setNewColorName("")
+    setNewColorHex("#000000")
+  }
+
+  const removeColorVariant = (index) => {
+    setFormData((prev) => ({
+      ...prev,
+      variants: prev.variants.filter((_, i) => i !== index),
+    }))
+    if (editingVariant === index) {
+      setEditingVariant(null)
+    }
+  }
+
+  const updateVariant = (variantIndex, updates) => {
+    setFormData((prev) => ({
+      ...prev,
+      variants: prev.variants.map((variant, index) =>
+        index === variantIndex ? { ...variant, ...updates } : variant,
+      ),
+    }))
+  }
+
+  const addSizeToVariant = (variantIndex) => {
+    if (!newSize.trim()) return
+
+    const variant = formData.variants[variantIndex]
+    if (variant.sizes.includes(newSize)) return
+
+    updateVariant(variantIndex, {
+      sizes: [...variant.sizes, newSize],
+    })
+    setNewSize("")
+  }
+
+  const removeSizeFromVariant = (variantIndex, sizeToRemove) => {
+    const variant = formData.variants[variantIndex]
+    updateVariant(variantIndex, {
+      sizes: variant.sizes.filter((size) => size !== sizeToRemove),
+    })
+  }
+
+  const addOutOfStockSizeToVariant = (variantIndex) => {
+    if (!newOutOfStockSize.trim()) return
+
+    const variant = formData.variants[variantIndex]
+    if (variant.outOfStockSizes.includes(newOutOfStockSize)) return
+
+    updateVariant(variantIndex, {
+      outOfStockSizes: [...variant.outOfStockSizes, newOutOfStockSize],
+    })
+    setNewOutOfStockSize("")
+  }
+
+  const removeOutOfStockSizeFromVariant = (variantIndex, sizeToRemove) => {
+    const variant = formData.variants[variantIndex]
+    updateVariant(variantIndex, {
+      outOfStockSizes: variant.outOfStockSizes.filter((size) => size !== sizeToRemove),
+    })
+  }
+
+  const handleMainImageChange = (variantIndex, e) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      updateVariant(variantIndex, {
+        mainImageFile: file,
+        mainImage: URL.createObjectURL(file),
+      })
+    }
+  }
+
+  const handleSubImagesChange = (variantIndex, e) => {
+    const files = Array.from(e.target.files || [])
+    if (files.length > 0) {
+      const variant = formData.variants[variantIndex]
+      const newSubImageFiles = [...variant.subImageFiles, ...files]
+      const newSubImages = [...variant.subImages, ...files.map((file) => URL.createObjectURL(file))]
+
+      updateVariant(variantIndex, {
+        subImageFiles: newSubImageFiles,
+        subImages: newSubImages,
+      })
+    }
+  }
+
+  const removeSubImage = (variantIndex, imageIndex) => {
+    const variant = formData.variants[variantIndex]
+    updateVariant(variantIndex, {
+      subImages: variant.subImages.filter((_, i) => i !== imageIndex),
+      subImageFiles: variant.subImageFiles.filter((_, i) => i !== imageIndex),
+    })
+  }
+
+  const updateColorInfo = (variantIndex, name, hex) => {
+    updateVariant(variantIndex, {
+      color: { name, hex },
+    })
+  }
+
   return (
     <div className="p-6 mb-6 bg-white rounded-lg shadow-md">
       <div className="flex items-center mb-4">
         <Tag className="w-5 h-5 mr-2 text-blue-600" />
-        <h2 className="text-lg font-medium">Variants</h2>
+        <h2 className="text-lg font-medium">Color Variants</h2>
       </div>
 
+      {/* Add New Color */}
+      <div className="mb-6 p-4 border border-gray-200 rounded-lg bg-gray-50">
+        <h3 className="text-sm font-medium text-gray-700 mb-3">Add New Color</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex-grow max-w-md">
+            <div className="flex rounded-md shadow-sm">
+              <input
+                type="text"
+                value={newColorName}
+                onChange={(e) => setNewColorName(e.target.value)}
+                placeholder="Color name (e.g. Red)"
+                className="flex-grow min-w-0 px-3 py-2 text-sm border border-gray-300 rounded-l-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+              <div className="relative flex items-center px-2 bg-white border-t border-b border-gray-300">
+                <input
+                  type="color"
+                  value={newColorHex}
+                  onChange={(e) => setNewColorHex(e.target.value)}
+                  className="w-8 h-8 p-0 bg-transparent border-0 cursor-pointer"
+                  aria-label="Select color"
+                />
+                <span className="hidden ml-1 text-xs text-gray-500 sm:inline">{newColorHex}</span>
+              </div>
+              <button
+                type="button"
+                onClick={addColorVariant}
+                className="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-blue-600 border border-l-0 border-blue-600 rounded-r-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <Plus className="w-4 h-4 mr-1" />
+                Add Color
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Color Variants List */}
       <div className="space-y-6">
-        {/* Sizes */}
-        <div>
-          <label className="block mb-2 text-sm font-medium text-gray-700">Sizes</label>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex-grow max-w-xs">
-              <div className="flex rounded-md shadow-sm">
-                <input
-                  type="text"
-                  value={newSize}
-                  onChange={(e) => setNewSize(e.target.value)}
-                  placeholder="Add size (e.g. S, M, L)"
-                  className="flex-grow min-w-0 px-3 py-2 text-sm border border-gray-300 rounded-l-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+        {formData.variants?.map((variant, variantIndex) => (
+          <div key={variantIndex} className="border border-gray-200 rounded-lg p-4">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center">
+                <span
+                  className="w-6 h-6 rounded-full border border-gray-300 mr-2"
+                  style={{ backgroundColor: variant.color.hex }}
+                ></span>
+                <h3 className="text-lg font-medium">{variant.color.name}</h3>
+              </div>
+              <div className="flex items-center space-x-2">
                 <button
                   type="button"
-                  onClick={addSize}
-                  className="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 border border-l-0 border-gray-300 rounded-r-md bg-gray-50 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  onClick={() => setEditingVariant(editingVariant === variantIndex ? null : variantIndex)}
+                  className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-md"
                 >
-                  Add
+                  <Edit2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeColorVariant(variantIndex)}
+                  className="p-2 text-red-500 hover:text-red-700 hover:bg-red-100 rounded-md"
+                >
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>
-          </div>
 
-          {formData.sizes.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-3">
-              {formData.sizes.map((size, index) => (
-                <div key={index} className="inline-flex items-center px-3 py-1 text-sm font-medium text-blue-700 rounded-full bg-blue-50">
-                  {size}
-                  <button
-                    type="button"
-                    onClick={() => removeSize(size)}
-                    className="ml-1.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-blue-400 hover:bg-blue-200 hover:text-blue-600 focus:outline-none focus:bg-blue-500 focus:text-white"
-                  >
-                    <span className="sr-only">Remove {size}</span>
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Out of Stock Sizes */}
-        <div>
-          <label className="block mb-2 text-sm font-medium text-gray-700">Out of Stock Sizes</label>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex-grow max-w-xs">
-              <div className="flex rounded-md shadow-sm">
-                <input
-                  type="text"
-                  value={newOutOfStockSize}
-                  onChange={(e) => setNewOutOfStockSize(e.target.value)}
-                  placeholder="Add out of stock size"
-                  className="flex-grow min-w-0 px-3 py-2 text-sm border border-gray-300 rounded-l-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-                <button
-                  type="button"
-                  onClick={addOutOfStockSize}
-                  className="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 border border-l-0 border-gray-300 rounded-r-md bg-gray-50 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  Add
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {formData.outOfStockSizes.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-3">
-              {formData.outOfStockSizes.map((size, index) => (
-                <div key={index} className="inline-flex items-center px-3 py-1 text-sm font-medium text-red-700 rounded-full bg-red-50">
-                  {size}
-                  <button
-                    type="button"
-                    onClick={() => removeOutOfStockSize(size)}
-                    className="ml-1.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-red-400 hover:bg-red-200 hover:text-red-600 focus:outline-none focus:bg-red-500 focus:text-white"
-                  >
-                    <span className="sr-only">Remove {size}</span>
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Colors */}
-        <div>
-          <label className="block mb-2 text-sm font-medium text-gray-700">Colors</label>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex-grow max-w-md">
-              <div className="flex rounded-md shadow-sm">
-                <input
-                  type="text"
-                  value={newColorName}
-                  onChange={(e) => setNewColorName(e.target.value)}
-                  placeholder="Color name (e.g. Red)"
-                  className="flex-grow min-w-0 px-3 py-2 text-sm border border-gray-300 rounded-l-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-                <div className="relative flex items-center px-2 bg-white border-t border-b border-gray-300">
+            {/* Edit Color Info */}
+            {editingVariant === variantIndex && (
+              <div className="mb-4 p-3 bg-gray-50 rounded-md">
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="text"
+                    value={variant.color.name}
+                    onChange={(e) => updateColorInfo(variantIndex, e.target.value, variant.color.hex)}
+                    className="flex-grow px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
                   <input
                     type="color"
-                    value={newColorHex}
-                    onChange={(e) => setNewColorHex(e.target.value)}
-                    className="w-8 h-8 p-0 bg-transparent border-0 cursor-pointer"
-                    aria-label="Select color"
+                    value={variant.color.hex}
+                    onChange={(e) => updateColorInfo(variantIndex, variant.color.name, e.target.value)}
+                    className="w-10 h-10 border border-gray-300 rounded-md cursor-pointer"
                   />
-                  <span className="hidden ml-1 text-xs text-gray-500 sm:inline">{newColorHex}</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={addColor}
-                  className="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 border border-l-0 border-gray-300 rounded-r-md bg-gray-50 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  Add
-                </button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Sizes Section */}
+              <div>
+                <h4 className="text-sm font-medium text-gray-700 mb-2">Available Sizes</h4>
+                <div className="flex items-center space-x-2 mb-2">
+                  <input
+                    type="text"
+                    value={newSize}
+                    onChange={(e) => setNewSize(e.target.value)}
+                    placeholder="Add size (e.g. S, M, L)"
+                    className="flex-grow px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addSizeToVariant(variantIndex)}
+                    className="px-3 py-2 text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700"
+                  >
+                    Add
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {variant.sizes.map((size, sizeIndex) => (
+                    <div
+                      key={sizeIndex}
+                      className="inline-flex items-center px-3 py-1 text-sm font-medium text-green-700 rounded-full bg-green-50"
+                    >
+                      {size}
+                      <button
+                        type="button"
+                        onClick={() => removeSizeFromVariant(variantIndex, size)}
+                        className="ml-1.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-green-400 hover:bg-green-200 hover:text-green-600"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <h4 className="text-sm font-medium text-gray-700 mb-2">Out of Stock Sizes</h4>
+                <div className="flex items-center space-x-2 mb-2">
+                  <input
+                    type="text"
+                    value={newOutOfStockSize}
+                    onChange={(e) => setNewOutOfStockSize(e.target.value)}
+                    placeholder="Add out of stock size"
+                    className="flex-grow px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addOutOfStockSizeToVariant(variantIndex)}
+                    className="px-3 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700"
+                  >
+                    Add
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {variant.outOfStockSizes.map((size, sizeIndex) => (
+                    <div
+                      key={sizeIndex}
+                      className="inline-flex items-center px-3 py-1 text-sm font-medium text-red-700 rounded-full bg-red-50"
+                    >
+                      {size}
+                      <button
+                        type="button"
+                        onClick={() => removeOutOfStockSizeFromVariant(variantIndex, size)}
+                        className="ml-1.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-red-400 hover:bg-red-200 hover:text-red-600"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Images Section */}
+              <div>
+                <h4 className="text-sm font-medium text-gray-700 mb-2">Main Image</h4>
+                <div className="mb-4">
+                  <input
+                    type="file"
+                    id={`mainImage-${variantIndex}`}
+                    accept="image/*"
+                    onChange={(e) => handleMainImageChange(variantIndex, e)}
+                    className="hidden"
+                  />
+                  <label
+                    htmlFor={`mainImage-${variantIndex}`}
+                    className="cursor-pointer inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                  >
+                    <ImageIcon className="h-4 w-4 mr-2" />
+                    Choose Main Image
+                  </label>
+                  {variant.mainImage && (
+                    <div className="mt-2">
+                      <img
+                        src={variant.mainImage || "/placeholder.svg"}
+                        alt={`${variant.color.name} main`}
+                        className="w-20 h-20 object-cover rounded-md border border-gray-200"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <h4 className="text-sm font-medium text-gray-700 mb-2">Additional Images</h4>
+                <div className="mb-2">
+                  <input
+                    type="file"
+                    id={`subImages-${variantIndex}`}
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => handleSubImagesChange(variantIndex, e)}
+                    className="hidden"
+                  />
+                  <label
+                    htmlFor={`subImages-${variantIndex}`}
+                    className="cursor-pointer inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Images
+                  </label>
+                </div>
+                {variant.subImages.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {variant.subImages.map((image, imageIndex) => (
+                      <div key={imageIndex} className="relative">
+                        <img
+                          src={image || "/placeholder.svg"}
+                          alt={`${variant.color.name} ${imageIndex + 1}`}
+                          className="w-full h-16 object-cover rounded-md border border-gray-200"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeSubImage(variantIndex, imageIndex)}
+                          className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
-
-          {formData.colors.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-3">
-              {formData.colors.map((color, index) => (
-                <div key={index} className="inline-flex items-center px-3 py-1 text-sm font-medium text-gray-800 bg-gray-100 rounded-full">
-                  <span
-                    className="mr-1.5 h-4 w-4 rounded-full border border-gray-300"
-                    style={{ backgroundColor: color.hex }}
-                  ></span>
-                  {color.name}
-                  <button
-                    type="button"
-                    onClick={() => removeColor(index)}
-                    className="ml-1.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-gray-200 hover:text-gray-600 focus:outline-none focus:bg-gray-500 focus:text-white"
-                  >
-                    <span className="sr-only">Remove {color.name}</span>
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        ))}
       </div>
+
+      {formData.variants?.length === 0 && (
+        <div className="text-center py-8 text-gray-500">
+          <Tag className="w-12 h-12 mx-auto mb-2 text-gray-300" />
+          <p>No color variants added yet. Add your first color variant above.</p>
+        </div>
+      )}
     </div>
   )
 }

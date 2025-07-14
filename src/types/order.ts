@@ -40,5 +40,5 @@ export interface Order {
     expectedDelivery?: string;
   };
   deliveryMethod: string;
-  status: "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
+  status: "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled" | "Ready to Pick Up";
 }
