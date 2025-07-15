@@ -266,12 +266,12 @@ function FlashsaleForm() {
           }
 
           let subImageUrls = []
-          if (variant.subImageFiles.length > 0) {
-            const uploadPromises = variant.subImageFiles.map((file) => uploadImageToFirebase(file))
-            subImageUrls = await Promise.all(uploadPromises)
-          } else {
-            subImageUrls = variant.subImages.filter((url) => typeof url === "string" && !url.startsWith("blob:"))
-          }
+if (Array.isArray(variant.subImageFiles) && variant.subImageFiles.length > 0) {
+  const uploadPromises = variant.subImageFiles.map((file) => uploadImageToFirebase(file))
+  subImageUrls = await Promise.all(uploadPromises)
+} else {
+  subImageUrls = variant.subImages?.filter((url) => typeof url === "string" && !url.startsWith("blob:")) || []
+}
 
           return {
             color: variant.color,
