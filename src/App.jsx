@@ -34,6 +34,7 @@ import { TaxProvider } from "./contexts/TaxContext";
 import { DeliveryProvider } from "./contexts/DeliveryContext";
 import { ExpressDeliveryProvider } from "./contexts/ExpressDeliveryContext";
 import DeliveryPriceManagement from "./pages/DeliveryPriceManagement";
+import Impression from "./pages/impression";
 import ExpressDeliveryManagement from "./pages/ExpressDeliveryManagement";
 
 function App() {
@@ -52,7 +53,7 @@ function App() {
               {currentUser ? (
                 <div className="flex">
                   <Sidebar />
-                  <div className="flex-1 flex flex-col">
+                  <div className="flex flex-col flex-1">
                     <Header />
                     <main className="flex-1 p-6">
                       <Routes>
@@ -82,6 +83,12 @@ function App() {
                           path="/footer"
                           element={
                             currentUser ? <FooterInfo /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/impression"
+                          element={
+                            currentUser ? <Impression /> : <Navigate to="/login" />
                           }
                         />
                         <Route

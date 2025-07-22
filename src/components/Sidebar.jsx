@@ -100,6 +100,13 @@ function Sidebar() {
             <span>Home Services</span>
           </Link>
           <Link
+            to="/impression"
+            className={`nav-item ${isActive("/impression") || location.pathname.includes("/impression/") ? "active" : ""}`}
+          >
+            <FaCogs className="w-5 h-5 nav-icon" />
+            <span>Impression</span>
+          </Link>
+          <Link
             to="/footer"
             className={`nav-item ${isActive("/footer") || location.pathname.includes("/footer/") ? "active" : ""}`}
           >
