@@ -52,7 +52,6 @@ export const getReturnRequests = async () => {
       createdAt: doc.data().createdAt?.toDate?.()?.toISOString() || doc.data().createdAt,
       updatedAt: doc.data().updatedAt?.toDate?.()?.toISOString() || doc.data().updatedAt,
       processedAt: doc.data().processedAt?.toDate?.()?.toISOString() || doc.data().processedAt,
-      qrGeneratedAt: doc.data().qrGeneratedAt?.toDate?.()?.toISOString() || doc.data().qrGeneratedAt,
       receivedAt: doc.data().receivedAt?.toDate?.()?.toISOString() || doc.data().receivedAt,
     }))
   } catch (error) {
@@ -81,7 +80,6 @@ export const getUserReturnRequests = async (userId) => {
       createdAt: doc.data().createdAt?.toDate?.()?.toISOString() || doc.data().createdAt,
       updatedAt: doc.data().updatedAt?.toDate?.()?.toISOString() || doc.data().updatedAt,
       processedAt: doc.data().processedAt?.toDate?.()?.toISOString() || doc.data().processedAt,
-      qrGeneratedAt: doc.data().qrGeneratedAt?.toDate?.()?.toISOString() || doc.data().qrGeneratedAt,
       receivedAt: doc.data().receivedAt?.toDate?.()?.toISOString() || doc.data().receivedAt,
     }))
   } catch (error) {
@@ -109,7 +107,6 @@ export const getReturnRequest = async (returnId) => {
         createdAt: data.createdAt?.toDate?.()?.toISOString() || data.createdAt,
         updatedAt: data.updatedAt?.toDate?.()?.toISOString() || data.updatedAt,
         processedAt: data.processedAt?.toDate?.()?.toISOString() || data.processedAt,
-        qrGeneratedAt: data.qrGeneratedAt?.toDate?.()?.toISOString() || data.qrGeneratedAt,
         receivedAt: data.receivedAt?.toDate?.()?.toISOString() || data.receivedAt,
       }
     } else {
@@ -122,15 +119,13 @@ export const getReturnRequest = async (returnId) => {
 }
 
 /**
- * Updates return status to approved and generates QR code data
+ * Updates return status to approved (without QR code)
  * @param {string} returnId 
  * @param {string} adminMessage 
- * @returns {Promise<string>} QR code data
+ * @returns {Promise<void>}
  */
-export const approveReturnWithQR = async (returnId, adminMessage) => {
+export const approveReturn = async (returnId, adminMessage) => {
   try {
-    const qrCodeData = `RETURN-${returnId}-${Date.now()}`
-    
     const returnDocRef = doc(db, "returns", returnId)
     
     // Get current return data to preserve it
@@ -142,8 +137,6 @@ export const approveReturnWithQR = async (returnId, adminMessage) => {
       adminMessage: adminMessage || "",
       processedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-      qrCode: qrCodeData,
-      qrGeneratedAt: serverTimestamp(),
       // Preserve original data
       originalOrderData: currentData.originalOrderData || null,
       originalItemData: currentData.originalItemData || null,
@@ -152,10 +145,9 @@ export const approveReturnWithQR = async (returnId, adminMessage) => {
     
     await updateDoc(returnDocRef, updateData)
     
-    return qrCodeData
   } catch (error) {
-    console.error(`Error approving return with QR ${returnId}:`, error)
-    throw new Error("Could not approve return and generate QR code.")
+    console.error(`Error approving return ${returnId}:`, error)
+    throw new Error("Could not approve return.")
   }
 }
 
@@ -334,50 +326,7 @@ export const updateReturnRequestStatus = async (returnId, status, adminMessage, 
   }
 }
 
-/**
- * Sends QR code email to customer (integrate with your email service)
- * @param {string} returnId 
- * @param {string} userEmail 
- * @param {string} qrCode 
- * @returns {Promise<void>}
- */
-export const sendQRCodeEmail = async (returnId, userEmail, qrCode) => {
-  try {
-    console.log(`Sending QR code to ${userEmail} for return ${returnId}:`, qrCode)
-    
-    // Update the return record to track email sent
-    const returnDocRef = doc(db, "returns", returnId)
-    await updateDoc(returnDocRef, {
-      qrEmailSent: true,
-      qrEmailSentAt: serverTimestamp(),
-      qrEmailSentTo: userEmail,
-      updatedAt: serverTimestamp(),
-    })
-    
-    // TODO: Integrate with your email service
-    // Example with a cloud function or API endpoint:
-    /*
-    const response = await fetch('/api/send-qr-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        returnId, 
-        userEmail, 
-        qrCode,
-        emailType: 'return_qr_code'
-      })
-    })
-    
-    if (!response.ok) {
-      throw new Error('Failed to send email')
-    }
-    */
-    
-  } catch (error) {
-    console.error("Error sending QR code email:", error)
-    throw new Error("Could not send QR code email.")
-  }
-}
+// QR Code email function removed - no longer needed
 
 // Existing functions (keep these as they are)
 export const getUserDetails = async (userId) => {

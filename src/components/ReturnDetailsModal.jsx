@@ -37,8 +37,6 @@ export function ReturnDetailsModal({
     itemDetails,
     isLoadingDetails,
     fetchError,
-    qrCode,
-    qrGeneratedAt,
     receivedAt,
     refundAmount,
     inspectionStatus,
@@ -95,14 +93,6 @@ export function ReturnDetailsModal({
               </p>
               <p><span className="font-medium text-gray-700">Reason:</span> {reason || "N/A"}</p>
             </div>
-            
-            {/* QR Code Info */}
-            {qrCode && (
-              <div className="mt-3 pt-3 border-t">
-                <p className="text-sm"><span className="font-medium text-gray-700">QR Code Generated:</span> {formatDate(qrGeneratedAt)}</p>
-                <p className="text-sm"><span className="font-medium text-gray-700">QR Code:</span> <span className="font-mono text-xs">{qrCode}</span></p>
-              </div>
-            )}
             
             {/* Inspection Status Info */}
             {status === 'Received' && inspectionStatus && (
@@ -238,7 +228,7 @@ export function ReturnDetailsModal({
                   disabled={isProcessing}
                 >
                    {isProcessing ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : <ThumbsUp className="h-4 w-4 mr-2" />}
-                  Approve & Generate QR
+                  Approve Return
                 </Button>
               </div>
             </div>
@@ -246,7 +236,7 @@ export function ReturnDetailsModal({
           
           {status === 'Approved' && (
             <div className="p-4 border rounded-md bg-green-50">
-              <p className="text-sm text-green-700 mb-3">Return approved. Customer can use QR code for return shipping.</p>
+              <p className="text-sm text-green-700 mb-3">Return approved. Customer can proceed with return shipping.</p>
               <Button
                 variant="outline"
                 className="text-purple-600 border-purple-300 hover:bg-purple-50"
