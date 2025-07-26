@@ -76,7 +76,49 @@ function ReturnsPage() {
         return dateB - dateA;
       });
       setReturns(returnsWithOrders)
-      console.log(returnsWithOrders);
+      console.log("All returns:", returnsWithOrders);
+      
+      // Log all return IDs for debugging
+      console.log("📋 ALL RETURN IDs:", returnsWithOrders.map(ret => ret.id));
+      
+      // Console specific return ID - try exact match first
+      const specificReturnId = "8bDPY18fwnL1ylFVmuxt";
+      let specificReturn = returnsWithOrders.find(ret => ret.id === specificReturnId);
+      
+      // If not found, try partial match
+      if (!specificReturn) {
+        specificReturn = returnsWithOrders.find(ret => ret.id.includes("8bDPY18fwnL1"));
+      }
+      
+      // If still not found, try the other way around
+      if (!specificReturn) {
+        specificReturn = returnsWithOrders.find(ret => specificReturnId.includes(ret.id));
+      }
+      
+      if (specificReturn) {
+        console.log("🔍 FOUND SPECIFIC RETURN:", specificReturn);
+        console.log("📋 Return Details:", {
+          id: specificReturn.id,
+          userId: specificReturn.userId,
+          orderId: specificReturn.orderId,
+          itemId: specificReturn.itemId,
+          itemName: specificReturn.itemName,
+          itemQuantity: specificReturn.itemQuantity,
+          itemPrice: specificReturn.itemPrice,
+          reason: specificReturn.reason,
+          status: specificReturn.status,
+          inspectionStatus: specificReturn.inspectionStatus,
+          inspectionHistory: specificReturn.inspectionHistory,
+          requestedAt: specificReturn.requestedAt,
+          createdAt: specificReturn.createdAt,
+          updatedAt: specificReturn.updatedAt,
+          adminMessage: specificReturn.adminMessage,
+          orderDetails: specificReturn.orderDetails
+        });
+      } else {
+        console.log("❌ Return with ID containing '8bDPY18fwnL1' not found in the database");
+        console.log("Available IDs:", returnsWithOrders.map(ret => ret.id));
+      }
     } catch (err) {
       setError("Failed to load return requests.")
       console.error(err)
@@ -387,27 +429,7 @@ function ReturnsPage() {
                 </Button>
              )}
           </div>
-        </div>
-        
-        {/* Disapproval Note Input - Only show when needed */}
-        <div className="mt-4 pt-4 border-t border-gray-200">
-          <div>
-            <Label htmlFor="disapproval-note" className="text-sm font-medium text-gray-700">
-              Disapproval Note (Required for disapproving returns)
-            </Label>
-            <Textarea
-              id="disapproval-note"
-              placeholder="Enter the reason for disapproving the return request. This will be sent to the customer."
-              value={disapprovalNote}
-              onChange={(e) => setDisapprovalNote(e.target.value)}
-              rows={2}
-              className="mt-1"
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              This note will be visible to the customer when you disapprove their return request.
-            </p>
-          </div>
-        </div>
+        </div>    
       </div>
 
       {/* Returns Table */}
