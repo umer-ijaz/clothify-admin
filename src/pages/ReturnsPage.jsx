@@ -10,6 +10,8 @@ import {
   approveReturnWithQR,
   markReturnReceived,
   sendQRCodeEmail,
+  updateInspectionStatus,
+  rejectReturnWithNote,
 } from "../firebase/returnsService"
 import { formatDate } from "../utils/dateUtils"
 import { LoadingState } from "../components/LoadingState"
@@ -18,14 +20,17 @@ import { Pagination } from "../components/Pagination"
 import { ItemsPerPageSelector } from "../components/ItemPerPageSelector"
 import { ReturnDetailsModal } from "../components/ReturnDetailsModal"
 import { QRCodeModal } from "../components/QRCodeModal" // New component
-import { ThumbsUp, ThumbsDown, Eye, MessageSquare, RefreshCw, Filter, X, CornerDownLeft, QrCode, Package } from "lucide-react"
+import { RejectionModal } from "../components/RejectionModal" // New component
+import { InspectionStatusSelector } from "../components/InspectionStatusSelector" // New component
+import { ThumbsUp, ThumbsDown, Eye, MessageSquare, RefreshCw, Filter, X, CornerDownLeft, QrCode, Package, Loader2, AlertTriangle, CheckCircle, Settings } from "lucide-react"
 import { Input } from "../../components/ui/input"
 import { Button } from "../../components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select"
 import { Label } from "../../components/ui/label"
+import { Textarea } from "../../components/ui/textarea"
 import {fetchOrdersById} from "../firebase/firebaseOrder";
 
-const STATUS_OPTIONS = ["Pending", "Approved", "Received", "Disapproved"]
+const STATUS_OPTIONS = ["Pending", "Approved", "Received", "Completed", "Disapproved", "Rejected"]
 
 function ReturnsPage() {
   const [returns, setReturns] = useState([])
@@ -35,8 +40,11 @@ function ReturnsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [processingReturnId, setProcessingReturnId] = useState(null) // For loading state on approve/disapprove
   const [adminMessage, setAdminMessage] = useState("") // Message for approval/disapproval
+  const [disapprovalNote, setDisapprovalNote] = useState("") // Note for disapproval
   const [qrModalOpen, setQrModalOpen] = useState(false)
   const [generatedQR, setGeneratedQR] = useState(null)
+  const [rejectionModalOpen, setRejectionModalOpen] = useState(false)
+  const [rejectionContext, setRejectionContext] = useState(null) // Store context for rejection
 
   // Filtering & Pagination
   const [statusFilter, setStatusFilter] = useState("all") // Default to 'all'
@@ -96,7 +104,8 @@ function ReturnsPage() {
           req.userId.toLowerCase().includes(searchLower) ||
           req.itemId.toLowerCase().includes(searchLower) ||
           req.itemName.toLowerCase().includes(searchLower) ||
-          (req.reason && req.reason.toLowerCase().includes(searchLower))
+          (req.reason && req.reason.toLowerCase().includes(searchLower)) ||
+          (req.inspectionStatus && req.inspectionStatus.toLowerCase().includes(searchLower))
         : true
       return matchesStatus && matchesSearch
     })
@@ -147,9 +156,17 @@ function ReturnsPage() {
     if (!returnId) return
     if (!["Approved", "Disapproved", "Received"].includes(newStatus)) return
 
+    // Handle disapproval with note requirement
+    if (newStatus === 'Disapproved') {
+      if (!disapprovalNote.trim()) {
+        alert("Please provide a note for disapproval.")
+        return
+      }
+    }
+
     const confirmationText = 
       newStatus === 'Approved' ? "Are you sure you want to approve this return request and generate QR code?" :
-      newStatus === 'Received' ? "Are you sure you want to mark this return as received and process refund?" :
+      newStatus === 'Received' ? "Are you sure you want to mark this return as received and start inspection process?" :
       "Are you sure you want to disapprove this return request?"
 
     if (!window.confirm(confirmationText)) return
@@ -157,7 +174,7 @@ function ReturnsPage() {
     setProcessingReturnId(returnId)
     
     try {
-      const returnRequest = returns.find(r => r.id === returnId); // Find the request first
+      const returnRequest = returns.find(r => r.id === returnId);
 
       if (!returnRequest) {
         console.error("Return request not found in local state:", returnId);
@@ -176,20 +193,19 @@ function ReturnsPage() {
               status: newStatus, 
               adminMessage: adminMessage,
               qrCode: qrCode,
-              qrGeneratedAt: new Date().toISOString() // Or use serverTimestamp if available from approveReturnWithQR
+              qrGeneratedAt: new Date().toISOString()
             } : req
           )
         )
         
-        setGeneratedQR({ // Ensure returnRequest here is the one found and updated
+        setGeneratedQR({
           returnId,
           qrCode,
-          returnRequest: returns.find(r => r.id === returnId) // Re-find or use the updated one
+          returnRequest: returns.find(r => r.id === returnId)
         })
         setQrModalOpen(true)
         
       } else if (newStatus === 'Received') {
-        // const returnRequest = returns.find(r => r.id === returnId); // Already found above
         const refundAmount = returnRequest.itemPrice * returnRequest.itemQuantity
         
         await markReturnReceived(returnId, refundAmount)
@@ -199,19 +215,25 @@ function ReturnsPage() {
             req.id === returnId ? { 
               ...req, 
               status: newStatus,
-              receivedAt: new Date().toISOString(), // Or use serverTimestamp
+              inspectionStatus: "Reviewing your Product",
+              receivedAt: new Date().toISOString(),
               refundAmount: refundAmount
             } : req
           )
         )
         
-        alert(`Return marked as received. Refund of $${refundAmount.toFixed(2)} will be processed.`)
+        alert(`Return marked as received. Inspection process started.`)
         
       } else { // Disapproved
-        await updateReturnRequestStatus(returnId, newStatus, adminMessage)
+        await updateReturnRequestStatus(returnId, newStatus, adminMessage, disapprovalNote)
         setReturns((prev) =>
           prev.map((req) =>
-            req.id === returnId ? { ...req, status: newStatus, adminMessage: adminMessage } : req
+            req.id === returnId ? { 
+              ...req, 
+              status: newStatus, 
+              adminMessage: adminMessage,
+              disapprovalNote: disapprovalNote
+            } : req
           )
         )
       }
@@ -221,13 +243,18 @@ function ReturnsPage() {
           ...prev, 
           status: newStatus, 
           adminMessage: adminMessage,
-          // Potentially update other fields like qrCode, receivedAt, refundAmount if modal is open
+          ...(newStatus === 'Disapproved' && { disapprovalNote: disapprovalNote }),
           ...(newStatus === 'Approved' && { qrCode: returns.find(r => r.id === returnId)?.qrCode, qrGeneratedAt: new Date().toISOString() }),
-          ...(newStatus === 'Received' && { receivedAt: new Date().toISOString(), refundAmount: returns.find(r => r.id === returnId)?.refundAmount })
+          ...(newStatus === 'Received' && { 
+            receivedAt: new Date().toISOString(), 
+            refundAmount: returns.find(r => r.id === returnId)?.refundAmount,
+            inspectionStatus: "Reviewing your Product"
+          })
         }));
       }
       
       setAdminMessage("")
+      setDisapprovalNote("")
     } catch (err) {
       console.error("Error processing return:", err)
       alert(`Failed to ${newStatus.toLowerCase()} return. Please try again.`)
@@ -243,6 +270,79 @@ function ReturnsPage() {
     } catch (error) {
       console.error("Failed to send QR code email:", error)
       alert("Failed to send QR code email. Please try again.")
+    }
+  }
+
+  const handleInspectionStatusUpdate = async (returnId, newStatus, adminNote) => {
+    try {
+      console.log("Updating inspection status for return:", returnId, "to:", newStatus)
+      await updateInspectionStatus(returnId, newStatus, adminNote)
+      
+      // Update local state
+      setReturns((prev) =>
+        prev.map((req) =>
+          req.id === returnId ? { 
+            ...req, 
+            inspectionStatus: newStatus,
+            ...(newStatus === "Payment Sent" && { status: "Completed" })
+          } : req
+        )
+      )
+
+      // Update selected return if modal is open
+      if (selectedReturn && selectedReturn.id === returnId) {
+        setSelectedReturn((prev) => ({ 
+          ...prev, 
+          inspectionStatus: newStatus,
+          ...(newStatus === "Payment Sent" && { status: "Completed" })
+        }))
+      }
+
+      console.log("Local state updated successfully")
+    } catch (error) {
+      console.error("Error updating inspection status:", error)
+      throw error // Re-throw to let the component handle the error message
+    }
+  }
+
+  const handleRejectReturn = (returnId, stage = "inspection") => {
+    setRejectionContext({ returnId, stage })
+    setRejectionModalOpen(true)
+  }
+
+  const handleConfirmRejection = async (rejectionReason) => {
+    if (!rejectionContext) return
+
+    try {
+      await rejectReturnWithNote(rejectionContext.returnId, rejectionReason, rejectionContext.stage)
+      
+      // Update local state
+      setReturns((prev) =>
+        prev.map((req) =>
+          req.id === rejectionContext.returnId ? { 
+            ...req, 
+            status: "Rejected",
+            rejectionReason: rejectionReason,
+            rejectedAt: new Date().toISOString()
+          } : req
+        )
+      )
+
+      // Update selected return if modal is open
+      if (selectedReturn && selectedReturn.id === rejectionContext.returnId) {
+        setSelectedReturn((prev) => ({ 
+          ...prev, 
+          status: "Rejected",
+          rejectionReason: rejectionReason,
+          rejectedAt: new Date().toISOString()
+        }))
+      }
+
+      setRejectionContext(null)
+      alert("Return rejected successfully!")
+    } catch (error) {
+      console.error("Error rejecting return:", error)
+      throw error
     }
   }
 
@@ -310,6 +410,26 @@ function ReturnsPage() {
              )}
           </div>
         </div>
+        
+        {/* Disapproval Note Input - Only show when needed */}
+        <div className="mt-4 pt-4 border-t border-gray-200">
+          <div>
+            <Label htmlFor="disapproval-note" className="text-sm font-medium text-gray-700">
+              Disapproval Note (Required for disapproving returns)
+            </Label>
+            <Textarea
+              id="disapproval-note"
+              placeholder="Enter the reason for disapproving the return request. This will be sent to the customer."
+              value={disapprovalNote}
+              onChange={(e) => setDisapprovalNote(e.target.value)}
+              rows={2}
+              className="mt-1"
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              This note will be visible to the customer when you disapprove their return request.
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Returns Table */}
@@ -318,7 +438,7 @@ function ReturnsPage() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                {["Requested", "Item Name", "Qty", "Reason", "Order ID", "User ID", "Status", "Actions"].map((header) => (
+                {["Requested", "Item Name", "Qty", "Reason", "Order ID", "User ID", "Status", "Inspection Status", "Actions"].map((header) => (
                   <th key={header} scope="col" className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
                     {header}
                   </th>
@@ -347,11 +467,22 @@ function ReturnsPage() {
                       <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
                         req.status === 'Approved' ? 'bg-green-100 text-green-800' :
                         req.status === 'Received' ? 'bg-blue-100 text-blue-800' :
+                        req.status === 'Completed' ? 'bg-emerald-100 text-emerald-800' :
                         req.status === 'Disapproved' ? 'bg-red-100 text-red-800' :
+                        req.status === 'Rejected' ? 'bg-gray-100 text-gray-800' :
                         'bg-yellow-100 text-yellow-800' // Pending
                       }`}>
                         {req.status}
                       </span>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
+                      {req.status === 'Received' && req.inspectionStatus ? (
+                        <span className="px-2 inline-flex text-xs leading-5 font-medium rounded-full bg-purple-100 text-purple-800">
+                          {req.inspectionStatus}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">—</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 text-sm font-medium whitespace-nowrap">
                       <div className="flex items-center space-x-2">
@@ -376,7 +507,7 @@ function ReturnsPage() {
                               size="sm"
                               className="text-red-600 border-red-300 hover:bg-red-50 hover:text-red-700"
                               onClick={() => handleProcessReturn(req.id, 'Disapproved')}
-                              disabled={processingReturnId === req.id}
+                              disabled={processingReturnId === req.id || !disapprovalNote.trim()}
                               title="Disapprove"
                             >
                                {processingReturnId === req.id ? <Loader2 className="w-4 h-4 animate-spin"/> : <ThumbsDown className="w-4 h-4" />}
@@ -408,9 +539,42 @@ function ReturnsPage() {
                               className="text-purple-600 border-purple-300 hover:bg-purple-50"
                               onClick={() => handleProcessReturn(req.id, 'Received')}
                               disabled={processingReturnId === req.id}
-                              title="Mark as Received & Refund"
+                              title="Mark as Received & Start Inspection"
                             >
                               {processingReturnId === req.id ? <Loader2 className="w-4 h-4 animate-spin"/> : <Package className="w-4 h-4" />}
+                            </Button>
+                          </>
+                        )}
+
+                        {req.status === 'Received' && (
+                          <>
+                            {req.qrCode && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                                onClick={() => {
+                                  setGeneratedQR({
+                                    returnId: req.id,
+                                    qrCode: req.qrCode,
+                                    returnRequest: req
+                                  })
+                                  setQrModalOpen(true)
+                                }}
+                                title="View QR Code"
+                              >
+                                <QrCode className="w-4 h-4" />
+                              </Button>
+                            )}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-orange-600 border-orange-300 hover:bg-orange-50"
+                              onClick={() => handleRejectReturn(req.id, 'inspection')}
+                              disabled={processingReturnId === req.id}
+                              title="Reject During Inspection"
+                            >
+                              <AlertTriangle className="w-4 h-4" />
                             </Button>
                           </>
                         )}
@@ -420,7 +584,7 @@ function ReturnsPage() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="8" className="px-6 py-12 text-sm text-center text-gray-500">
+                  <td colSpan="9" className="px-6 py-12 text-sm text-center text-gray-500">
                     No return requests found matching your criteria.
                   </td>
                 </tr>
@@ -453,6 +617,8 @@ function ReturnsPage() {
           adminMessage={adminMessage}
           setAdminMessage={setAdminMessage}
           isProcessing={processingReturnId === selectedReturn.id}
+          onInspectionStatusUpdate={(status, note) => handleInspectionStatusUpdate(selectedReturn.id, status, note)}
+          onReject={() => handleRejectReturn(selectedReturn.id)}
         />
       )}
 
@@ -468,6 +634,21 @@ function ReturnsPage() {
           returnId={generatedQR.returnId}
           returnRequest={generatedQR.returnRequest}
           onSendEmail={handleSendQREmail}
+        />
+      )}
+
+      {/* Rejection Modal */}
+      {rejectionContext && (
+        <RejectionModal
+          isOpen={rejectionModalOpen}
+          onClose={() => {
+            setRejectionModalOpen(false)
+            setRejectionContext(null)
+          }}
+          onConfirm={handleConfirmRejection}
+          title="Reject Return Request"
+          subtitle="Please provide a detailed reason for rejecting this return request. This message will be sent to the customer."
+          isProcessing={processingReturnId === rejectionContext?.returnId}
         />
       )}
     </div>

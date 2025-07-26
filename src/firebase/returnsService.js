@@ -160,7 +160,7 @@ export const approveReturnWithQR = async (returnId, adminMessage) => {
 }
 
 /**
- * Updates return status to received and processes refund
+ * Updates return status to received and starts inspection process
  * @param {string} returnId 
  * @param {number} refundAmount 
  * @returns {Promise<void>}
@@ -170,11 +170,15 @@ export const markReturnReceived = async (returnId, refundAmount) => {
     const returnDocRef = doc(db, "returns", returnId)
     await updateDoc(returnDocRef, {
       status: "Received",
+      inspectionStatus: "Reviewing your Product", // Start inspection workflow
       receivedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       refundAmount: refundAmount,
-      refundProcessedAt: serverTimestamp(),
-      refundStatus: "Processed", // Add refund status
+      inspectionHistory: [{
+        status: "Reviewing your Product",
+        timestamp: new Date(), // Use regular Date instead of serverTimestamp in array
+        adminNote: "Product received and review started"
+      }]
     })
   } catch (error) {
     console.error(`Error marking return as received ${returnId}:`, error)
@@ -183,21 +187,147 @@ export const markReturnReceived = async (returnId, refundAmount) => {
 }
 
 /**
- * Updates return request status
+ * Updates inspection status for received returns
+ * @param {string} returnId 
+ * @param {string} inspectionStatus 
+ * @param {string} adminNote 
+ * @returns {Promise<void>}
+ */
+export const updateInspectionStatus = async (returnId, inspectionStatus, adminNote = "") => {
+  try {
+    console.log("Updating inspection status:", { returnId, inspectionStatus, adminNote })
+    
+    if (!returnId) {
+      throw new Error("Return ID is required")
+    }
+    
+    const returnDocRef = doc(db, "returns", returnId)
+    
+    // Get current return data to update inspection history
+    const currentDoc = await getDoc(returnDocRef)
+    
+    if (!currentDoc.exists()) {
+      throw new Error(`Return document with ID ${returnId} does not exist`)
+    }
+    
+    const currentData = currentDoc.data()
+    const currentHistory = currentData.inspectionHistory || []
+    
+    const updateData = {
+      inspectionStatus,
+      updatedAt: serverTimestamp(),
+      inspectionHistory: [
+        ...currentHistory,
+        {
+          status: inspectionStatus,
+          timestamp: new Date(), // Use regular Date instead of serverTimestamp in array
+          adminNote: adminNote || ""
+        }
+      ]
+    }
+
+    // If inspection is complete and approved, mark refund as processed
+    if (inspectionStatus === "Payment Sent") {
+      updateData.refundProcessedAt = serverTimestamp()
+      updateData.refundStatus = "Completed"
+      updateData.status = "Completed" // Final status
+    }
+
+    console.log("Update data:", updateData)
+    
+    await updateDoc(returnDocRef, updateData)
+    console.log("Inspection status updated successfully")
+    
+  } catch (error) {
+    console.error(`Error updating inspection status ${returnId}:`, error)
+    console.error("Error details:", error.message, error.code)
+    throw new Error(`Could not update inspection status: ${error.message}`)
+  }
+}
+
+/**
+ * Rejects return at any stage with admin note
+ * @param {string} returnId 
+ * @param {string} rejectionReason 
+ * @param {string} stage - The stage at which rejection occurred
+ * @returns {Promise<void>}
+ */
+export const rejectReturnWithNote = async (returnId, rejectionReason, stage = "inspection") => {
+  try {
+    console.log("Rejecting return:", { returnId, rejectionReason, stage })
+    
+    if (!returnId) {
+      throw new Error("Return ID is required")
+    }
+    
+    if (!rejectionReason) {
+      throw new Error("Rejection reason is required")
+    }
+    
+    const returnDocRef = doc(db, "returns", returnId)
+    
+    // Get current return data to update history
+    const currentDoc = await getDoc(returnDocRef)
+    
+    if (!currentDoc.exists()) {
+      throw new Error(`Return document with ID ${returnId} does not exist`)
+    }
+    
+    const currentData = currentDoc.data()
+    const currentHistory = currentData.inspectionHistory || []
+    
+    await updateDoc(returnDocRef, {
+      status: "Rejected",
+      rejectionReason,
+      rejectedAt: serverTimestamp(),
+      rejectionStage: stage,
+      updatedAt: serverTimestamp(),
+      inspectionHistory: [
+        ...currentHistory,
+        {
+          status: "Rejected",
+          timestamp: new Date(), // Use regular Date instead of serverTimestamp in array
+          adminNote: rejectionReason,
+          rejectionStage: stage
+        }
+      ]
+    })
+    
+    console.log("Return rejected successfully")
+    
+  } catch (error) {
+    console.error(`Error rejecting return ${returnId}:`, error)
+    console.error("Error details:", error.message, error.code)
+    throw new Error(`Could not reject return: ${error.message}`)
+  }
+}
+
+/**
+ * Updates return request status with admin message and notes
  * @param {string} returnId 
  * @param {string} status 
  * @param {string} adminMessage 
+ * @param {string} adminNote - Additional note for disapproval
  * @returns {Promise<void>}
  */
-export const updateReturnRequestStatus = async (returnId, status, adminMessage) => {
+export const updateReturnRequestStatus = async (returnId, status, adminMessage, adminNote = "") => {
   try {
     const returnDocRef = doc(db, "returns", returnId)
-    await updateDoc(returnDocRef, {
+    
+    const updateData = {
       status,
       adminMessage: adminMessage || "",
       processedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    })
+    }
+
+    // If disapproving, add the admin note
+    if (status === "Disapproved" && adminNote) {
+      updateData.disapprovalNote = adminNote
+      updateData.disapprovedAt = serverTimestamp()
+    }
+
+    await updateDoc(returnDocRef, updateData)
   } catch (error) {
     console.error(`Error updating return status ${returnId}:`, error)
     throw new Error("Could not update return status.")

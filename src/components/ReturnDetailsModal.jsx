@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/button"
 import { Textarea } from "../../components/ui/textarea"
 import { Label } from "../../components/ui/label"
 import { formatDate } from "../utils/dateUtils"; // This should now resolve
+import { InspectionStatusSelector } from "./InspectionStatusSelector"
 
 export function ReturnDetailsModal({
   request,
@@ -15,6 +16,8 @@ export function ReturnDetailsModal({
   adminMessage,
   setAdminMessage,
   isProcessing,
+  onInspectionStatusUpdate,
+  onReject,
 }) {
   if (!isOpen || !request) return null
 
@@ -38,6 +41,10 @@ export function ReturnDetailsModal({
     qrGeneratedAt,
     receivedAt,
     refundAmount,
+    inspectionStatus,
+    disapprovalNote,
+    rejectionReason,
+    rejectedAt,
   } = request
 
   return (
@@ -78,7 +85,9 @@ export function ReturnDetailsModal({
                 <span className={`ml-1 px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
                   status === 'Approved' ? 'bg-green-100 text-green-800' :
                   status === 'Received' ? 'bg-blue-100 text-blue-800' :
+                  status === 'Completed' ? 'bg-emerald-100 text-emerald-800' :
                   status === 'Disapproved' ? 'bg-red-100 text-red-800' :
+                  status === 'Rejected' ? 'bg-gray-100 text-gray-800' :
                   'bg-yellow-100 text-yellow-800' // Pending
                 }`}>
                   {status}
@@ -95,11 +104,41 @@ export function ReturnDetailsModal({
               </div>
             )}
             
+            {/* Inspection Status Info */}
+            {status === 'Received' && inspectionStatus && (
+              <div className="mt-3 pt-3 border-t">
+                <p className="text-sm"><span className="font-medium text-gray-700">Inspection Status:</span> 
+                  <span className="ml-1 px-2 inline-flex text-xs leading-5 font-medium rounded-full bg-purple-100 text-purple-800">
+                    {inspectionStatus}
+                  </span>
+                </p>
+              </div>
+            )}
+            
             {/* Refund Info */}
             {status === 'Received' && refundAmount && (
               <div className="mt-3 pt-3 border-t">
                 <p className="text-sm"><span className="font-medium text-gray-700">Received At:</span> {formatDate(receivedAt)}</p>
                 <p className="text-sm"><span className="font-medium text-gray-700">Refund Amount:</span> <span className="font-semibold text-green-600">${refundAmount.toFixed(2)}</span></p>
+              </div>
+            )}
+
+            {/* Rejection Info */}
+            {status === 'Rejected' && rejectionReason && (
+              <div className="mt-3 pt-3 border-t">
+                <p className="text-sm"><span className="font-medium text-gray-700">Rejected At:</span> {formatDate(rejectedAt)}</p>
+                <div className="mt-2">
+                  <p className="text-sm font-medium text-gray-700 mb-1">Rejection Reason:</p>
+                  <p className="text-sm text-red-600 bg-red-50 p-2 border border-red-200 rounded">{rejectionReason}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Disapproval Note */}
+            {status === 'Disapproved' && disapprovalNote && (
+              <div className="mt-3 pt-3 border-t">
+                <p className="text-sm font-medium text-gray-700 mb-1">Disapproval Note:</p>
+                <p className="text-sm text-red-600 bg-red-50 p-2 border border-red-200 rounded">{disapprovalNote}</p>
               </div>
             )}
             
@@ -215,8 +254,26 @@ export function ReturnDetailsModal({
                 disabled={isProcessing}
               >
                 {isProcessing ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : <Package className="h-4 w-4 mr-2" />}
-                Mark as Received & Process Refund
+                Mark as Received & Start Inspection
               </Button>
+            </div>
+          )}
+
+          {/* Inspection Status Management */}
+          {status === 'Received' && onInspectionStatusUpdate && (
+            <div className="border rounded-md">
+              <div className="p-4 bg-blue-50 border-b">
+                <h3 className="text-sm font-medium text-gray-700">Inspection Management</h3>
+                <p className="text-xs text-gray-600 mt-1">Manage the inspection process and update customer on progress</p>
+              </div>
+              <div className="p-4">
+                <InspectionStatusSelector
+                  currentStatus={inspectionStatus || "Reviewing your Product"}
+                  onStatusUpdate={onInspectionStatusUpdate}
+                  onReject={onReject}
+                  isProcessing={isProcessing}
+                />
+              </div>
             </div>
           )}
         </div>
