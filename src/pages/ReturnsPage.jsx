@@ -27,6 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Label } from "../../components/ui/label"
 import { Textarea } from "../../components/ui/textarea"
 import {fetchOrdersById} from "../firebase/firebaseOrder";
+import emailjs from "@emailjs/browser";
 
 const STATUS_OPTIONS = ["Pending", "Approved", "Received", "Completed", "Disapproved", "Rejected"]
 
@@ -190,7 +191,7 @@ function ReturnsPage() {
     }
   }
 
-  const handleProcessReturn = async (returnId, newStatus) => {
+  const handleProcessReturn = async (returnId, newStatus, orderId, email) => {
     if (!returnId) return
     if (!["Approved", "Disapproved", "Received"].includes(newStatus)) return
 
@@ -233,7 +234,7 @@ function ReturnsPage() {
             } : req
           )
         )
-        
+        sendReturnStatusEmail("Approved", orderId, email)
         alert("Return approved successfully!")
         
       } else if (newStatus === 'Received') {
@@ -252,7 +253,7 @@ function ReturnsPage() {
             } : req
           )
         )
-        
+        sendReturnStatusEmail("Received", orderId, email)
         alert(`Return marked as received. Inspection process started.`)
         
       } else { // Disapproved
@@ -267,6 +268,7 @@ function ReturnsPage() {
             } : req
           )
         )
+        sendReturnStatusEmail(newStatus, orderId, email)
       }
 
       if (selectedReturn && selectedReturn.id === returnId) {
@@ -293,7 +295,7 @@ function ReturnsPage() {
     }
   }
 
-  const handleInspectionStatusUpdate = async (returnId, newStatus, adminNote) => {
+  const handleInspectionStatusUpdate = async (returnId, newStatus, adminNote, orderId, email) => {
     try {
       console.log("Updating inspection status for return:", returnId, "to:", newStatus)
       await updateInspectionStatus(returnId, newStatus, adminNote)
@@ -318,6 +320,8 @@ function ReturnsPage() {
         }))
       }
 
+      sendInspectionStatusEmail(newStatus,orderId,email)
+
       console.log("Local state updated successfully")
     } catch (error) {
       console.error("Error updating inspection status:", error)
@@ -325,8 +329,8 @@ function ReturnsPage() {
     }
   }
 
-  const handleRejectReturn = (returnId, stage = "inspection") => {
-    setRejectionContext({ returnId, stage })
+  const handleRejectReturn = (returnId, stage = "inspection", orderId, email) => {
+    setRejectionContext({ returnId, stage , orderId,email })
     setRejectionModalOpen(true)
   }
 
@@ -357,7 +361,8 @@ function ReturnsPage() {
           rejectedAt: new Date().toISOString()
         }))
       }
-
+      console.log()
+      sendRejectStatusEmail("Rejected",rejectionContext.orderId,rejectionContext.email, rejectionReason)
       setRejectionContext(null)
       alert("Return rejected successfully!")
     } catch (error) {
@@ -371,6 +376,126 @@ function ReturnsPage() {
     setSelectedReturn(null)
     setAdminMessage("") // Clear message on modal close
   }
+
+  const sendReturnStatusEmail = (newStatus, orderId, email, name = "Khurram Rehmat") => {
+  const time = new Date().toLocaleString();
+
+  const emailParams = {
+    title: "Return Status Modified",
+    name,
+    time,
+    message: `
+      <p>
+        Return status has been changed to <strong>${newStatus}</strong> for Order ID 
+        <strong>OID-${orderId}</strong>.
+      </p>
+      <p>
+        Visit the link below to view your order:<br/>
+        <a href="https://danielsbelieve.de/orders">https://danielsbelieve.de/orders</a>
+      </p>
+      <p><strong>Contact Info:</strong><br/>
+        📞 0049 152 2381 5822<br/>
+        🏠 Richthofenstraße 39, 24159 Kiel, Germany
+      </p>
+    `,
+    to_email: email,
+  };
+
+  emailjs
+    .send(
+      "service_w93vy89",
+      "template_gxfh5mu",
+      emailParams,
+      "CLdaTR12YxrbGsYEU"
+    )
+    .then(() => {
+      console.log("Email sent!");
+    })
+    .catch((error) => {
+      console.error("Failed to send email", error);
+    });
+};
+
+const sendRejectStatusEmail = (newStatus, orderId, email,reason, name = "Khurram Rehmat") => {
+  const time = new Date().toLocaleString();
+
+  const emailParams = {
+    title: "Return Rejected",
+    name,
+    time,
+    message: `
+      <p>
+        Return status has been changed to <strong>${newStatus}</strong> for Order ID 
+        <strong>OID-${orderId}</strong>
+        due to following reasons:
+      </p>
+      <p>${reason}</p>
+      <p>
+        Visit the link below to view your order:<br/>
+        <a href="https://danielsbelieve.de/orders">https://danielsbelieve.de/orders</a>
+      </p>
+      <p><strong>Contact Info:</strong><br/>
+        📞 0049 152 2381 5822<br/>
+        🏠 Richthofenstraße 39, 24159 Kiel, Germany
+      </p>
+    `,
+    to_email: email,
+  };
+
+  emailjs
+    .send(
+      "service_w93vy89",
+      "template_gxfh5mu",
+      emailParams,
+      "CLdaTR12YxrbGsYEU"
+    )
+    .then(() => {
+      console.log("Email sent!");
+    })
+    .catch((error) => {
+      console.error("Failed to send email", error);
+    });
+};
+
+const sendInspectionStatusEmail = (newStatus, orderId, email, name = "Khurram Rehmat") => {
+  const time = new Date().toLocaleString();
+
+  const emailParams = {
+    title: "Inspection Status Modified",
+    name,
+    time,
+    message: `
+      <p>
+        Inspection status has been changed for Return Request to <strong>${newStatus}</strong> for Order ID 
+        <strong>OID-${orderId}</strong>.
+      </p>
+      <p>
+        Visit the link below to view your order:<br/>
+        <a href="https://danielsbelieve.de/orders">https://danielsbelieve.de/orders</a>
+      </p>
+      <p><strong>Contact Info:</strong><br/>
+        📞 0049 152 2381 5822<br/>
+        🏠 Richthofenstraße 39, 24159 Kiel, Germany
+      </p>
+    `,
+    to_email: email,
+  };
+
+  emailjs
+    .send(
+      "service_w93vy89",
+      "template_gxfh5mu",
+      emailParams,
+      "CLdaTR12YxrbGsYEU"
+    )
+    .then(() => {
+      console.log("Email sent!");
+    })
+    .catch((error) => {
+      console.error("Failed to send email", error);
+    });
+};
+
 
   if (loading && returns.length === 0) return <LoadingState message="Loading return requests..." />
   if (error) return <ErrorState message={error} onRetry={fetchReturns} />
@@ -477,7 +602,7 @@ function ReturnsPage() {
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
                       {req.status === 'Received' && req.inspectionStatus ? (
-                        <span className="px-2 inline-flex text-xs leading-5 font-medium rounded-full bg-purple-100 text-purple-800">
+                        <span className="inline-flex px-2 text-xs font-medium leading-5 text-purple-800 bg-purple-100 rounded-full">
                           {req.inspectionStatus}
                         </span>
                       ) : (
@@ -496,7 +621,7 @@ function ReturnsPage() {
                               variant="outline"
                               size="sm"
                               className="text-green-600 border-green-300 hover:bg-green-50 hover:text-green-700"
-                              onClick={() => handleProcessReturn(req.id, 'Approved')}
+                              onClick={() => handleProcessReturn(req.id, 'Approved', "OID-"+removeInvPrefix(req.orderDetails.invoice.invoiceId)+base62ToLastFour(req.orderId), req.orderDetails.customerInfo.email, )}
                               disabled={processingReturnId === req.id}
                               title="Approve Return"
                             >
@@ -506,11 +631,11 @@ function ReturnsPage() {
                               variant="outline"
                               size="sm"
                               className="text-red-600 border-red-300 hover:bg-red-50 hover:text-red-700"
-                              onClick={() => handleProcessReturn(req.id, 'Disapproved')}
+                              onClick={() => handleProcessReturn(req.id, 'Disapproved', "OID-"+removeInvPrefix(req.orderDetails.invoice.invoiceId)+base62ToLastFour(req.orderId), req.orderDetails.customerInfo.email, )}
                               disabled={processingReturnId === req.id || !disapprovalNote.trim()}
                               title="Disapprove"
                             >
-                               {processingReturnId === req.id ? <Loader2 className="w-4 h-4 animate-spin"/> : <ThumbsDown className="w-4 h-4" />}
+                              {processingReturnId === req.id ? <Loader2 className="w-4 h-4 animate-spin"/> : <ThumbsDown className="w-4 h-4" />}
                             </Button>
                           </>
                         )}
@@ -520,7 +645,7 @@ function ReturnsPage() {
                             variant="outline"
                             size="sm"
                             className="text-purple-600 border-purple-300 hover:bg-purple-50"
-                            onClick={() => handleProcessReturn(req.id, 'Received')}
+                            onClick={() => handleProcessReturn(req.id, 'Received', "OID-"+removeInvPrefix(req.orderDetails.invoice.invoiceId)+base62ToLastFour(req.orderId), req.orderDetails.customerInfo.email, )}
                             disabled={processingReturnId === req.id}
                             title="Mark as Received & Start Inspection"
                           >
@@ -533,7 +658,7 @@ function ReturnsPage() {
                             variant="outline"
                             size="sm"
                             className="text-orange-600 border-orange-300 hover:bg-orange-50"
-                            onClick={() => handleRejectReturn(req.id, 'inspection')}
+                            onClick={() => handleRejectReturn(req.id, 'inspection', "OID-"+removeInvPrefix(req.orderDetails.invoice.invoiceId)+base62ToLastFour(req.orderId), req.orderDetails.customerInfo.email)}
                             disabled={processingReturnId === req.id}
                             title="Reject During Inspection"
                           >
@@ -579,7 +704,7 @@ function ReturnsPage() {
           adminMessage={adminMessage}
           setAdminMessage={setAdminMessage}
           isProcessing={processingReturnId === selectedReturn.id}
-          onInspectionStatusUpdate={(status, note) => handleInspectionStatusUpdate(selectedReturn.id, status, note)}
+          onInspectionStatusUpdate={(status, note) => handleInspectionStatusUpdate(selectedReturn.id, status, note, "OID-"+removeInvPrefix(selectedReturn.orderDetails.invoice.invoiceId)+base62ToLastFour(selectedReturn.orderId), selectedReturn.orderDetails.customerInfo.email)}
           onReject={() => handleRejectReturn(selectedReturn.id)}
         />
       )}

@@ -11,6 +11,8 @@ type OrdersTableProps = {
   orders: Order[];
   onViewOrder: (order: Order) => void;
   onStatusChange: (
+    email: string,
+    invoiceId: string,
     orderId: string,
     userId: string,
     newStatus: OrderStatus
@@ -111,7 +113,13 @@ export const OrdersTable = ({
                     <OrderStatusBadge
                       status={order?.status as OrderStatus}
                       onStatusChange={(newStatus) =>
-                        onStatusChange(order.id, order.userId, newStatus)
+                        onStatusChange(
+                          order.customerInfo?.email,
+                          order.invoice.invoiceId,
+                          order.id,
+                          order.userId,
+                          newStatus,
+                        )
                       }
                     />
                   </td>

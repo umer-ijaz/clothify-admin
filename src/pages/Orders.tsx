@@ -7,6 +7,7 @@ import {
 } from "../../src/firebase/firebaseOrder";
 import type { Order } from "../../src/types/order";
 import type { OrderStatus } from "../../src/types/orderStatus";
+import emailjs from "@emailjs/browser";
 
 // Define OrderStatus type
 
@@ -59,6 +60,8 @@ const OrdersPage = () => {
   }, []);
 
   const handleStatusChange = async (
+    email: string,
+    invoiceId: string,
     orderId: string,
     userId: string,
     newStatus: OrderStatus
@@ -90,7 +93,42 @@ const OrdersPage = () => {
             status: newStatus,
           });
         }
-
+        const time = new Date().toLocaleString();
+        const emailParams = {
+          title: "Order Status Modified",
+          name: "Khurram Rehmat",
+          time: time,
+          message:`
+  <p>
+    Order status has been changed to <strong>${newStatus}</strong> for Order ID 
+    <strong>OID-${removeInvPrefix(invoiceId)}${base62ToLastFour(orderId)}</strong>.
+  </p>
+  <p>
+    Visit the link below to view your order:<br/>
+    <a href="https://danielsbelieve.de/orders">https://danielsbelieve.de/orders</a>
+  </p>
+  <p><strong>Contact Info:</strong><br/>
+    📞 0049 152 2381 5822<br/>
+    🏠 Richthofenstraße 39, 24159 Kiel, Germany
+  </p>
+`
+,
+          to_email: email,
+        };
+        emailjs
+          .send(
+            "service_w93vy89",
+            "template_gxfh5mu",
+            emailParams,
+            "CLdaTR12YxrbGsYEU"
+          )
+          .then(() => {
+            alert("Email sent!");
+          })
+          .catch((error) => {
+            console.error("Failed to send email", error);
+            alert("Failed to send email");
+          });
         console.log("Status updated successfully");
       }
     } catch (err) {
@@ -236,3 +274,18 @@ const OrdersPage = () => {
 };
 
 export default OrdersPage;
+function base62ToLastFour(str: string): string {
+  const charset =
+    "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  let result = 0n;
+  for (let i = 0; i < str.length; i++) {
+    const power = BigInt(str.length - i - 1);
+    const value = BigInt(charset.indexOf(str[i]));
+    result += value * 62n ** power;
+  }
+  return result.toString().slice(-4);
+}
+
+function removeInvPrefix(id: string): string {
+  return id.startsWith("INV-") ? id.slice(4) : id;
+}
