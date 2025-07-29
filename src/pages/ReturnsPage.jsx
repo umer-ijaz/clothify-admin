@@ -28,6 +28,7 @@ import { Label } from "../../components/ui/label"
 import { Textarea } from "../../components/ui/textarea"
 import {fetchOrdersById} from "../firebase/firebaseOrder";
 import emailjs from "@emailjs/browser";
+import generateCreditNotePDF from "../utils/generateCreditNotespdf"
 
 const STATUS_OPTIONS = ["Pending", "Approved", "Received", "Completed", "Disapproved", "Rejected"]
 
@@ -563,7 +564,7 @@ const sendInspectionStatusEmail = (newStatus, orderId, email, name = "Khurram Re
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                {["Requested", "Item Name", "Qty", "Reason", "Order ID", "User ID", "Status", "Inspection Status", "Actions"].map((header) => (
+                {["Requested", "Item Name", "Qty", "Reason", "Order ID", "User ID", "Status", "Inspection Status", "Actions", "Credit Notes"].map((header) => (
                   <th key={header} scope="col" className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
                     {header}
                   </th>
@@ -667,6 +668,18 @@ const sendInspectionStatusEmail = (newStatus, orderId, email, name = "Khurram Re
                         )}
                       </div>
                     </td>
+                    <td>
+                      {req.status == "Completed"? <Button
+                            variant="outline"
+                            size="sm"
+                            key={req.id}
+                            onClick={()=>generateCreditNotePDF(req)}
+                            className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                            title="Reject During Inspection"
+                          >
+                            Download Credit Notes
+                          </Button> : null}
+                     </td>
                   </tr>
                 ))
               ) : (
