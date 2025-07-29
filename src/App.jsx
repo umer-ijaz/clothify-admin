@@ -29,6 +29,7 @@ import HomeServiceForm from "./components/HomeServiceForm";
 import FooterInfo from "./pages/FooterInfo";
 import DeliveryWarrantySettings from "./components/DeliveryWarrantySettings"; // Import the new component
 import ReturnsPage from "./pages/ReturnsPage"; // Import the new page
+import ReturnPolicyPage from "./pages/ReturnPolicyPage"; // Import the new page
 import { CornerDownLeft } from "lucide-react"; // Import icon if needed for sidebar
 import { TaxProvider } from "./contexts/TaxContext";
 import { DeliveryProvider } from "./contexts/DeliveryContext";
@@ -191,6 +192,12 @@ function App() {
                           path="/returns"
                           element={
                             currentUser ? <ReturnsPage /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/return-policy"
+                          element={
+                            currentUser ? <ReturnPolicyPage /> : <Navigate to="/login" />
                           }
                         />
                         {/* Add the new route */}

@@ -141,6 +141,13 @@ function Sidebar() {
             <CornerDownLeft className="w-5 h-5 nav-icon" />
             <span>Returns</span>
           </Link>
+          <Link
+            to="/return-policy"
+            className={`nav-item ${isActive("/return-policy") ? "active" : ""}`}
+          >
+            <CornerDownLeft className="w-5 h-5 nav-icon" />
+            <span>Return Policy</span>
+          </Link>
         </nav>
 
         <div className="sidebar-footer">
