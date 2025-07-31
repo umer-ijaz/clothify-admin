@@ -1,0 +1,415 @@
+[33mcommit 3fe61b9218313bf1efdfce4cb7406cb9f026f2fd[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Wed Jul 30 17:38:11 2025 +0500
+
+    Enhance product form with variation management: add simple colors and sizes support, toggle between complex variations and simple mode, and update UI for clarity.
+
+[33mcommit 578e17a1ef76e9ca98fd663c418e23fe44b80e89[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Tue Jul 29 21:52:51 2025 +0500
+
+    Add return policy management feature with UI integration
+    
+    - Implement ReturnPolicyManagement component for managing return policy settings.
+    - Create ReturnPolicyPage to encapsulate ReturnPolicyManagement.
+    - Update Sidebar to include navigation link for Return Policy.
+    - Enhance returnPolicyService for fetching and updating return policy settings.
+    - Add return policy route to the application.
+
+[33mcommit 90b0278a46adc1781ac9de3107ac5beb2232f693[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue Jul 29 17:44:01 2025 +0500
+
+    creditnotes
+
+[33mcommit 72b4af555d0d083aeca64f85c74886c26d69e002[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Mon Jul 28 20:34:30 2025 +0500
+
+    status
+
+[33mcommit cd9e0b3531955abed75248cdca15d80c8c80d70a[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Sat Jul 26 21:27:14 2025 +0500
+
+    aga
+
+[33mcommit 0f70fd1ed22cb5bb22c2a94f540f00828d68d99d[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Sat Jul 26 19:06:05 2025 +0500
+
+    Refactor return approval process to remove QR code generation and related functionality. Update UI text for clarity and streamline return handling.
+
+[33mcommit e8d616025a485cfab5b1b2c501af705219f79307[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Sat Jul 26 18:55:57 2025 +0500
+
+    Enhance returns system with detailed status workflow, inspection management, and rejection handling. Added new components for inspection status and rejection modal, updated existing components, and improved UI/UX for better admin control and customer communication.
+
+[33mcommit 8f9d50d6624223517096b87b58b0e00d613a6231[m
+Author: Anees Ur Rehman <aneesliaqat555@gmail.com>
+Date:   Tue Jul 22 23:02:47 2025 +0500
+
+    Update .gitignore
+
+[33mcommit 52e2925cec503eb6e4e08d1b875a99070271bb09[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue Jul 22 22:04:02 2025 +0500
+
+    impression
+
+[33mcommit 1ee39dd3dbd4d4502ba1ca84cc47c36627cea5ab[m
+Author: Anees Ur Rehman <aneesliaqat555@gmail.com>
+Date:   Tue Jul 15 17:56:30 2025 +0500
+
+    Update .gitignore
+
+[33mcommit c98a1cd54e8d2991ba6445ebbd2eae711b3511f4[m
+Merge: 078421b 606fcd6
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue Jul 15 17:40:55 2025 +0500
+
+    Merge branch 'main' of https://github.com/anees-tech/daniel-ecom-Admin
+
+[33mcommit 078421bcc8ae57406e1202c21d13297138bb346b[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue Jul 15 17:40:39 2025 +0500
+
+    update product and flashsale
+
+[33mcommit 606fcd6456c88b2bf3707b96b20ddcc7feea601f[m
+Author: Anees Ur Rehman <aneesliaqat555@gmail.com>
+Date:   Tue Jul 15 16:00:31 2025 +0500
+
+    Update .gitignore
+
+[33mcommit 8a142a0215017339e599de6dc7ffee2b4fa6f48e[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Mon Jul 14 15:30:41 2025 +0500
+
+    product and flash sale
+
+[33mcommit efcfbef6ee7caaab57697a7db81083d8ca75bf93[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Fri Jul 11 20:22:14 2025 +0500
+
+    order modal
+
+[33mcommit abec339fb05ea549f88f5faa50042e8d1d9f501a[m
+Merge: f4e943a d11be18
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Wed Jul 9 20:36:49 2025 +0500
+
+    Merge branch 'main' of https://github.com/anees-tech/daniel-ecom-Admin
+
+[33mcommit f4e943a095cfb62f99e613168cad0aea5db21e92[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Wed Jul 9 20:36:44 2025 +0500
+
+    orders id set in return
+
+[33mcommit d11be1896a82f3c57896982f16553fc6071faa39[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Wed Jul 9 20:18:07 2025 +0500
+
+    a
+
+[33mcommit c016de32fc61732288be8f91b94e1100a0fcb958[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Sat Jul 5 16:31:12 2025 +0500
+
+    invoice
+
+[33mcommit c32fa58a71af550a1f6552215ebb19ee926a9234[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Thu Jul 3 11:04:31 2025 +0500
+
+    error fixed
+
+[33mcommit a40b43bdab382d5f48865c302f68c8f34bcecf58[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Wed Jul 2 00:09:39 2025 +0500
+
+    delivery option added
+
+[33mcommit 443830c6d464c346a6a1be8540abd57b48f47bc6[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Thu Jun 26 16:25:06 2025 +0500
+
+    a
+
+[33mcommit 8850fc2093d4242566b479a205ebde4066d2de3e[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Thu Jun 26 14:20:09 2025 +0500
+
+    carousel settings
+
+[33mcommit b9bbf527a4f29b748f69e0f6f96cf71bbd29fbfb[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Wed Jun 11 23:18:19 2025 +0500
+
+    Implement stock deduction for delivered orders and add inventory service for product stock management
+
+[33mcommit 36e138f4c6aa0cc9f0082fb3ec2b1be353d7cea9[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Wed Jun 11 00:28:00 2025 +0500
+
+    Return created on Admin
+
+[33mcommit cabba794dc5cf85d60ce498d8007ffdb83ac769e[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Sat Jun 7 19:56:33 2025 +0500
+
+    aga
+
+[33mcommit 79388f21bb8d06ff3e89872f22ee32058a1be33d[m
+Author: anessPGP <aneespgp@gmail.com>
+Date:   Fri Jun 6 18:38:05 2025 +0500
+
+    Add Firebase image upload functionality to product forms and modals
+
+[33mcommit 67cd4945ce464752ba0b8737b2313c748e0d70ad[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Wed Jun 4 15:43:26 2025 +0500
+
+    sub categories
+
+[33mcommit 3c60d9f8516efda2ed729decf33ee9febcd2a64a[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Wed Jun 4 15:33:26 2025 +0500
+
+    sub categories
+
+[33mcommit 3647e3165313dbb2c5f4e8416c94108ddf5cfef4[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Mon Jun 2 18:29:41 2025 +0500
+
+    index
+
+[33mcommit 9df03d94847983fc9474e19700f5cf6022a65306[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue May 6 18:11:13 2025 +0500
+
+    return
+
+[33mcommit acbfdf5ef411d5dcd231e230b102d84f59268ddc[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Tue May 6 02:17:12 2025 +0500
+
+    there are some error with redis... nevertheless everything is done with return page
+
+[33mcommit 97df37233af99e8dd950e7e20236e58142e34521[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Mon May 5 18:01:34 2025 +0500
+
+    order
+
+[33mcommit c0d23d0bb499c861f05a4ba89a5168d1a65eda1a[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Mon May 5 13:18:28 2025 +0500
+
+    orders invoice
+
+[33mcommit 27e537706b0ebe7af6572177e8e0e045d8b0a3c7[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Sun May 4 21:18:37 2025 +0500
+
+    add properties to textarea
+
+[33mcommit e787dd0ff57c80272aad081699f93bdbee32d320[m
+Merge: b0cc089 01ecb93
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Sun May 4 19:51:09 2025 +0500
+
+    Merge branch 'main' of https://github.com/anees-tech/daniel-ecom-Admin
+
+[33mcommit b0cc0897b4c01bad55c61ba411af1de5b7674c06[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Sun May 4 19:51:02 2025 +0500
+
+    fixed sale product id
+
+[33mcommit 01ecb93ccd5167332840f69bbf43e3a2827d12a4[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Sat May 3 10:42:06 2025 +0500
+
+    services
+
+[33mcommit 16951732700e1c9d23a488cb2fcd631e30c047ee[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Sat May 3 01:29:16 2025 +0500
+
+    Add Delivery & Warranty Settings component and related functionality
+    
+    - Introduced DeliveryWarrantySettings component for managing delivery and warranty settings.
+    - Integrated Firebase service for fetching and updating settings.
+    - Updated App component to include a route for DeliveryWarrantySettings.
+    - Enhanced Sidebar with a link to Delivery & Warranty settings.
+    - Added @radix-ui/react-switch dependency for toggle functionality in the new component.
+
+[33mcommit b3089d15658bcfd440c940b1a5a8abc5f27c7265[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Sat May 3 00:27:52 2025 +0500
+
+    Break some Components and Added ID on both Product and FlashSale
+
+[33mcommit a875b69728b32e83810c8007b4166b1d5f61050e[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Sat May 3 00:26:04 2025 +0500
+
+    Break some Components and Added ID on both Product and FlashSale
+
+[33mcommit ade34088702a3eac1dddb707f21738be05aa71d6[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Thu May 1 17:01:24 2025 +0500
+
+    admin panel
+
+[33mcommit 834b7ddc1b865de06408bd06d255dab1ff0704cc[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Thu May 1 16:46:48 2025 +0500
+
+    about page
+
+[33mcommit 683db9a52e34bddc1a420d2c325cb2cb7f233ba6[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Thu May 1 14:13:13 2025 +0500
+
+    order
+
+[33mcommit f238134e773f9df6cb303ba68bd05776fc89e7bf[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue Apr 29 19:23:32 2025 +0500
+
+    invoice order number
+
+[33mcommit 03fba17b37e891c9bdeb0efb0038d52855fba846[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue Apr 29 19:08:25 2025 +0500
+
+    home Services
+
+[33mcommit 877aab3decef4c60d2fa10fb30489f44b9dd18ec[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue Apr 29 19:07:16 2025 +0500
+
+    home services page
+
+[33mcommit 2c0d3cd4e04640816c335ea2c44944baee565500[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue Apr 29 16:38:29 2025 +0500
+
+    orders
+
+[33mcommit cfd4b819638569104b7101976cfed2e6ae05f02d[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue Apr 29 14:27:56 2025 +0500
+
+    orders
+
+[33mcommit 7354c1d0f34b7818eb70fc173976b55608d5f32d[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue Apr 29 11:48:34 2025 +0500
+
+    add order
+
+[33mcommit af6f5e9b67afe16a56dc3ee3fd7b35ccb8a82f96[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Tue Apr 29 10:05:31 2025 +0500
+
+    product detail
+
+[33mcommit 45d7d8aff5e35d045cb5b9975fa5b88173a930b0[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Tue Apr 29 02:14:34 2025 +0500
+
+    feat: Add ProductDetailPage component with product and review fetching logic; update routing and product links in lists
+
+[33mcommit 1ce594e456178c5a4d8f0e0d4d712e8a4e8b2924[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Mon Apr 28 16:25:04 2025 +0500
+
+    admin panel complete
+
+[33mcommit 3d6917e47b798f6047bbb298b3366d0cb3bf8d79[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Sun Apr 27 01:34:51 2025 +0500
+
+    feat: Implement Categories management with CRUD operations and integrate with Firebase
+
+[33mcommit 20479eb0af88aa8a2b2ba0a932cc93e7b45da75b[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Sat Apr 26 00:45:28 2025 +0500
+
+    feat: Add About Us management page with form and admin access control
+
+[33mcommit 65ab42c54eaa6a2fa00107d1a1c97a9cc944b8f8[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Fri Apr 25 09:17:55 2025 +0500
+
+    git add flashsale form
+
+[33mcommit 8775f23cbebf02090d0f6cb40efeccab6060f234[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Thu Apr 24 20:33:46 2025 +0500
+
+    feat: Enhance ProductModal with auto-discount logic and validation error handling
+
+[33mcommit 6db4ccb63d584d26fbd4c414ffc580e60ce70913[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Thu Apr 24 17:10:01 2025 +0500
+
+    add services pages
+
+[33mcommit 72cdcc754f2c55a07ec984edd38e32ed44f6d4fd[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Thu Apr 24 01:23:58 2025 +0500
+
+    feat: Add Tax Management feature with context and service integration
+    
+    - Implemented TaxContext for managing tax values across the application.
+    - Created taxService for fetching and updating tax values in Firestore.
+    - Added TaxManagement page for displaying and updating the tax percentage.
+    - Integrated tax calculation into invoice generation for accurate totals.
+    - Updated Sidebar to include a link to the new Tax Management page.
+    - Refactored productService to simplify image upload logic.
+    - Enhanced AuthProvider with prop-types linting.
+    - Updated Firebase config to export app instance.
+    - Added logo image to the project for invoice generation.
+    - Improved Orders page with type definitions and state management.
+
+[33mcommit 6ac8b103ed0b6e1d6b7be89ffeca3d48c28a87d4[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Wed Apr 23 20:35:34 2025 +0500
+
+    order page
+
+[33mcommit 29d5728a1a7ace6b4a9096d67e39bd1078f9e395[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Wed Apr 23 19:18:14 2025 +0500
+
+    setting sidebar
+
+[33mcommit b1ab335ec65ea16b68d0f58932c9213bb409f161[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Sun Apr 20 23:42:38 2025 +0500
+
+    add orders
+
+[33mcommit 8ca14be9fd6972916555b8bd92cc31907140052f[m
+Author: Abdul Rehman <arehman8125@gmail.com>
+Date:   Sun Apr 20 15:00:15 2025 +0500
+
+    add carousel page
+
+[33mcommit 6bd29a198a6165568e5b09d029ef7ad809efa428[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Tue Mar 18 20:06:11 2025 +0500
+
+    simple layout done
+
+[33mcommit 98d463dca3951ad13eabfdb6c2ef955fe9c907c1[m
+Author: anees-tech <aneesliaqat555@gmail.com>
+Date:   Tue Mar 18 19:09:38 2025 +0500
+
+    test run
