@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import { collection, getDocs, deleteDoc, doc } from "firebase/firestore";
 import { deleteObject, ref } from "firebase/storage";
@@ -23,7 +22,7 @@ import AddServiceForm from ".//../components/add-service-form";
 import EditServiceForm from ".//../components/edit-service-form";
 import ViewService from ".//../components/view-service";
 import { db, storage } from "../firebase/config";
-import { useAuth } from "../contexts/AuthContext"; // Adjust path if needed
+import { useAuth } from "../contexts/AuthContext";
 
 interface Service {
   id: string;
@@ -31,6 +30,7 @@ interface Service {
   details: string;
   mainImage: string;
   subImages: string[];
+  video?: string; // Added video field
   createdAt: any;
 }
 
@@ -42,7 +42,6 @@ export default function ServicesPage() {
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
   const { currentUser } = useAuth();
   const isAdmin = currentUser?.uid === "WgZpB5OscZQO4XHuic8FSDOYWFF3";
 
@@ -82,13 +81,13 @@ export default function ServicesPage() {
     }
   }, [successMessage, errorMessage]);
 
-  // Delete service and its images
+  // Delete service and its media files
   const handleDeleteService = async (service: Service) => {
     if (!confirm("Are you sure you want to delete this service?")) return;
 
     setDeleteLoading(service.id);
     try {
-      // ✅ Correct Firestore delete path
+      // Delete from Firestore
       await deleteDoc(doc(db, "/services", service.id));
 
       // Delete main image from Storage
@@ -106,6 +105,16 @@ export default function ServicesPage() {
           await deleteObject(imageRef);
         } catch (error) {
           console.error("Error deleting sub image:", error);
+        }
+      }
+
+      // Delete video from Storage if exists
+      if (service.video) {
+        try {
+          const videoRef = ref(storage, service.video);
+          await deleteObject(videoRef);
+        } catch (error) {
+          console.error("Error deleting video:", error);
         }
       }
 
@@ -246,7 +255,6 @@ export default function ServicesPage() {
               <Briefcase className="h-5 w-5 mr-2 text-blue-600" />
               <h2 className="text-lg font-medium">Services List</h2>
             </div>
-
             {services.length === 0 ? (
               <div className="py-12 text-center">
                 <Briefcase className="h-12 w-12 mx-auto text-gray-400 mb-4" />
@@ -274,6 +282,11 @@ export default function ServicesPage() {
                         alt={service.name}
                         className="object-cover w-full h-full"
                       />
+                      {service.video && (
+                        <div className="absolute top-2 right-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-xs">
+                          Video Available
+                        </div>
+                      )}
                     </div>
                     <div className="p-5">
                       <h3 className="text-lg font-semibold mb-2">

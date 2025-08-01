@@ -1,7 +1,5 @@
 "use client";
-
 import type React from "react";
-
 import { useState } from "react";
 import { doc, updateDoc } from "firebase/firestore";
 import {
@@ -21,7 +19,7 @@ import {
   CardTitle,
 } from "../../components/ui/card";
 import { Label } from "../../components/ui/label";
-import { PlusCircle, X, ArrowLeft } from "lucide-react";
+import { PlusCircle, X, ArrowLeft, Video, Loader2 } from "lucide-react";
 import { db, storage } from "../firebase/config";
 
 interface Service {
@@ -30,6 +28,7 @@ interface Service {
   details: string;
   mainImage: string;
   subImages: string[];
+  video?: string;
   createdAt: any;
 }
 
@@ -57,8 +56,17 @@ export default function EditServiceForm({
   const [existingSubImages, setExistingSubImages] = useState<string[]>(
     service.subImages
   );
+  const [video, setVideo] = useState<File | null>(null);
+  const [videoPreview, setVideoPreview] = useState<string | null>(
+    service.video || null
+  );
+  const [existingVideo, setExistingVideo] = useState<string | null>(
+    service.video || null
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [mainImageChanged, setMainImageChanged] = useState(false);
+  const [videoChanged, setVideoChanged] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Handle main image selection
   const handleMainImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,12 +82,39 @@ export default function EditServiceForm({
     }
   };
 
+  // Handle video selection
+  const handleVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+
+      // Check file size (limit to 100MB)
+      if (file.size > 100 * 1024 * 1024) {
+        setError("Video file size must be less than 100MB");
+        return;
+      }
+
+      // Check file type
+      if (!file.type.startsWith("video/")) {
+        setError("Please select a valid video file");
+        return;
+      }
+
+      setVideo(file);
+      setVideoChanged(true);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setVideoPreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+      setError(null);
+    }
+  };
+
   // Handle sub images selection
   const handleSubImagesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const filesArray = Array.from(e.target.files);
       setSubImages((prev) => [...prev, ...filesArray]);
-
       // Create previews for all new images
       filesArray.forEach((file) => {
         const reader = new FileReader();
@@ -106,8 +141,23 @@ export default function EditServiceForm({
     }
   };
 
+  // Remove video
+  const removeVideo = () => {
+    setVideo(null);
+    setVideoPreview(null);
+    setExistingVideo(null);
+    setVideoChanged(true);
+  };
+
   // Upload an image to Firebase Storage
   const uploadImage = async (file: File, path: string) => {
+    const storageRef = ref(storage, path);
+    await uploadBytes(storageRef, file);
+    return getDownloadURL(storageRef);
+  };
+
+  // Upload video to Firebase Storage
+  const uploadVideo = async (file: File, path: string) => {
     const storageRef = ref(storage, path);
     await uploadBytes(storageRef, file);
     return getDownloadURL(storageRef);
@@ -116,16 +166,17 @@ export default function EditServiceForm({
   // Submit the form
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
 
     if (!serviceName || !serviceDetails) {
-      alert("Please fill in all required fields.");
+      setError("Please fill in all required fields.");
       return;
     }
 
     setIsLoading(true);
-
     try {
       let mainImageUrl = service.mainImage;
+      let videoUrl = existingVideo;
 
       // Upload new main image if changed
       if (mainImageChanged && mainImage) {
@@ -136,12 +187,34 @@ export default function EditServiceForm({
         } catch (error) {
           console.error("Error deleting old main image:", error);
         }
-
         // Upload new main image
         mainImageUrl = await uploadImage(
           mainImage,
           `services/${serviceName}/main-${Date.now()}`
         );
+      }
+
+      // Handle video changes
+      if (videoChanged) {
+        // Delete old video if it exists
+        if (service.video) {
+          try {
+            const oldVideoRef = ref(storage, service.video);
+            await deleteObject(oldVideoRef);
+          } catch (error) {
+            console.error("Error deleting old video:", error);
+          }
+        }
+
+        // Upload new video if provided
+        if (video) {
+          videoUrl = await uploadVideo(
+            video,
+            `services/${serviceName}/video-${Date.now()}`
+          );
+        } else {
+          videoUrl = null;
+        }
       }
 
       // Upload new sub images
@@ -160,19 +233,25 @@ export default function EditServiceForm({
       const allSubImages = [...existingSubImages, ...newSubImageUrls];
 
       // Update service in Firestore
-      await updateDoc(doc(db, "services", service.id), {
+      const updateData: any = {
         name: serviceName,
         details: serviceDetails,
         mainImage: mainImageUrl,
         subImages: allSubImages,
         updatedAt: new Date(),
-      });
+      };
+
+      if (videoUrl !== undefined) {
+        updateData.video = videoUrl;
+      }
+
+      await updateDoc(doc(db, "services", service.id), updateData);
 
       // Notify parent component
       onServiceUpdated();
     } catch (error) {
       console.error("Error updating service:", error);
-      alert("There was an error updating the service. Please try again.");
+      setError("There was an error updating the service. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -194,6 +273,19 @@ export default function EditServiceForm({
         </div>
       </CardHeader>
       <CardContent>
+        {error && (
+          <div className="p-4 mb-6 border-l-4 border-red-500 rounded-md bg-red-50">
+            <div className="flex">
+              <div className="flex-shrink-0">
+                <X className="w-5 h-5 text-red-500" />
+              </div>
+              <div className="ml-3">
+                <p className="text-sm text-red-700">{error}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="serviceName">Service Name</Label>
@@ -231,7 +323,7 @@ export default function EditServiceForm({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="absolute bottom-2 right-2"
+                  className="absolute bg-transparent bottom-2 right-2"
                   onClick={() =>
                     document.getElementById("mainImageEdit")?.click()
                   }
@@ -244,6 +336,67 @@ export default function EditServiceForm({
                 type="file"
                 accept="image/*"
                 onChange={handleMainImageChange}
+                className="hidden"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Service Video (Optional)</Label>
+            <div className="p-6 border-2 border-gray-300 border-dashed rounded-lg">
+              {videoPreview ? (
+                <div className="relative">
+                  <video
+                    src={videoPreview}
+                    controls
+                    className="w-full rounded-md max-h-64"
+                    preload="metadata"
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+                  <div className="flex justify-center mt-4 space-x-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        document.getElementById("videoEdit")?.click()
+                      }
+                    >
+                      Change Video
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      onClick={removeVideo}
+                    >
+                      Remove Video
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="py-8 text-center">
+                  <Video className="w-12 h-12 mx-auto mb-2 text-gray-400" />
+                  <p className="mb-4 text-sm text-gray-500">
+                    No video uploaded
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      document.getElementById("videoEdit")?.click()
+                    }
+                  >
+                    Upload Video
+                  </Button>
+                </div>
+              )}
+              <Input
+                id="videoEdit"
+                type="file"
+                accept="video/*"
+                onChange={handleVideoChange}
                 className="hidden"
               />
             </div>
@@ -306,7 +459,14 @@ export default function EditServiceForm({
               Cancel
             </Button>
             <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Updating Service..." : "Update Service"}
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Updating Service...
+                </>
+              ) : (
+                "Update Service"
+              )}
             </Button>
           </div>
         </form>

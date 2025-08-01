@@ -1,7 +1,5 @@
 "use client";
-
 import type React from "react";
-
 import { useState } from "react";
 import { collection, addDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -9,7 +7,14 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
 import { Label } from "../../components/ui/label";
-import { PlusCircle, X, ArrowLeft, ImageIcon, Loader2 } from "lucide-react";
+import {
+  PlusCircle,
+  X,
+  ArrowLeft,
+  ImageIcon,
+  Loader2,
+  Video,
+} from "lucide-react";
 import { db, storage } from "../firebase/config";
 
 interface AddServiceFormProps {
@@ -27,6 +32,8 @@ export default function AddServiceForm({
   const [mainImagePreview, setMainImagePreview] = useState<string | null>(null);
   const [subImages, setSubImages] = useState<File[]>([]);
   const [subImagePreviews, setSubImagePreviews] = useState<string[]>([]);
+  const [video, setVideo] = useState<File | null>(null);
+  const [videoPreview, setVideoPreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +55,6 @@ export default function AddServiceForm({
     if (e.target.files) {
       const filesArray = Array.from(e.target.files);
       setSubImages((prev) => [...prev, ...filesArray]);
-
       // Create previews for all new images
       filesArray.forEach((file) => {
         const reader = new FileReader();
@@ -60,14 +66,54 @@ export default function AddServiceForm({
     }
   };
 
+  // Handle video selection
+  const handleVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+
+      // Check file size (limit to 100MB)
+      if (file.size > 100 * 1024 * 1024) {
+        setError("Video file size must be less than 100MB");
+        return;
+      }
+
+      // Check file type
+      if (!file.type.startsWith("video/")) {
+        setError("Please select a valid video file");
+        return;
+      }
+
+      setVideo(file);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setVideoPreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+      setError(null);
+    }
+  };
+
   // Remove a sub image
   const removeSubImage = (index: number) => {
     setSubImages(subImages.filter((_, i) => i !== index));
     setSubImagePreviews(subImagePreviews.filter((_, i) => i !== index));
   };
 
+  // Remove video
+  const removeVideo = () => {
+    setVideo(null);
+    setVideoPreview(null);
+  };
+
   // Upload an image to Firebase Storage
   const uploadImage = async (file: File, path: string) => {
+    const storageRef = ref(storage, path);
+    await uploadBytes(storageRef, file);
+    return getDownloadURL(storageRef);
+  };
+
+  // Upload video to Firebase Storage
+  const uploadVideo = async (file: File, path: string) => {
     const storageRef = ref(storage, path);
     await uploadBytes(storageRef, file);
     return getDownloadURL(storageRef);
@@ -84,7 +130,6 @@ export default function AddServiceForm({
     }
 
     setIsLoading(true);
-
     try {
       // Upload main image
       const mainImageUrl = await uploadImage(
@@ -102,12 +147,22 @@ export default function AddServiceForm({
         )
       );
 
+      // Upload video if exists
+      let videoUrl = null;
+      if (video) {
+        videoUrl = await uploadVideo(
+          video,
+          `services/${serviceName}/video-${Date.now()}`
+        );
+      }
+
       // Add service to Firestore
       await addDoc(collection(db, "services"), {
         name: serviceName,
         details: serviceDetails,
         mainImage: mainImageUrl,
         subImages: subImageUrls,
+        video: videoUrl,
         createdAt: new Date(),
       });
 
@@ -118,6 +173,8 @@ export default function AddServiceForm({
       setMainImagePreview(null);
       setSubImages([]);
       setSubImagePreviews([]);
+      setVideo(null);
+      setVideoPreview(null);
 
       // Notify parent component
       onServiceAdded();
@@ -244,6 +301,55 @@ export default function AddServiceForm({
                   </div>
                 )}
               </label>
+            </div>
+          </div>
+
+          <div>
+            <Label
+              htmlFor="video"
+              className="block mb-2 text-sm font-medium text-gray-700"
+            >
+              Service Video (Optional)
+            </Label>
+            <div className="p-4 border-2 border-dashed rounded-lg bg-gray-50">
+              {videoPreview ? (
+                <div className="relative">
+                  <video
+                    src={videoPreview}
+                    controls
+                    className="w-full rounded-md max-h-64"
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+                  <button
+                    type="button"
+                    onClick={removeVideo}
+                    className="absolute p-1 bg-white rounded-full shadow-sm top-2 right-2 hover:bg-gray-100"
+                    aria-label="Remove video"
+                  >
+                    <X className="w-4 h-4 text-gray-600" />
+                  </button>
+                </div>
+              ) : (
+                <div className="py-8 text-center">
+                  <input
+                    type="file"
+                    id="video"
+                    accept="video/*"
+                    onChange={handleVideoChange}
+                    className="hidden"
+                  />
+                  <label htmlFor="video" className="cursor-pointer">
+                    <Video className="w-12 h-12 mx-auto mb-2 text-gray-400" />
+                    <p className="text-sm text-gray-500">
+                      Click to select a video
+                    </p>
+                    <p className="mt-1 text-xs text-gray-400">
+                      MP4, MOV, AVI up to 100MB
+                    </p>
+                  </label>
+                </div>
+              )}
             </div>
           </div>
 

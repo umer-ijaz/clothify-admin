@@ -1,43 +1,52 @@
-"use client"
-
-import { Button } from "../../components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../../components/ui/card"
-import { ArrowLeft, Edit } from "lucide-react"
-import { format } from "date-fns"
+"use client";
+import { Button } from "../../components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "../../components/ui/card";
+import { ArrowLeft, Edit, Play } from "lucide-react";
+import { format } from "date-fns";
 
 interface Service {
-  id: string
-  name: string
-  details: string
-  mainImage: string
-  subImages: string[]
-  createdAt: any
+  id: string;
+  name: string;
+  details: string;
+  mainImage: string;
+  subImages: string[];
+  video?: string;
+  createdAt: any;
 }
 
 interface ViewServiceProps {
-  service: Service
-  onBack: () => void
-  onEdit: () => void
+  service: Service;
+  onBack: () => void;
+  onEdit: () => void;
 }
 
-export default function ViewService({ service, onBack, onEdit }: ViewServiceProps) {
+export default function ViewService({
+  service,
+  onBack,
+  onEdit,
+}: ViewServiceProps) {
   // Format the date
   const formatDate = (timestamp: any) => {
-    if (!timestamp) return "N/A"
-
+    if (!timestamp) return "N/A";
     try {
       // Handle Firestore Timestamp
       if (timestamp.toDate) {
-        return format(timestamp.toDate(), "PPP")
+        return format(timestamp.toDate(), "PPP");
       }
-
       // Handle regular Date object or string
-      return format(new Date(timestamp), "PPP")
+      return format(new Date(timestamp), "PPP");
     } catch (error) {
-      console.error("Error formatting date:", error)
-      return "Invalid date"
+      console.error("Error formatting date:", error);
+      return "Invalid date";
     }
-  }
+  };
 
   return (
     <Card className="w-full">
@@ -48,7 +57,9 @@ export default function ViewService({ service, onBack, onEdit }: ViewServiceProp
           </Button>
           <div className="flex-1">
             <CardTitle>{service.name}</CardTitle>
-            <CardDescription>Created on {formatDate(service.createdAt)}</CardDescription>
+            <CardDescription>
+              Created on {formatDate(service.createdAt)}
+            </CardDescription>
           </div>
           <Button variant="outline" size="sm" onClick={onEdit}>
             <Edit className="w-4 h-4 mr-2" /> Edit
@@ -68,10 +79,29 @@ export default function ViewService({ service, onBack, onEdit }: ViewServiceProp
             </div>
           </div>
 
+          {service.video && (
+            <div>
+              <h3 className="flex items-center mb-2 text-lg font-medium">
+                <Play className="w-5 h-5 mr-2" />
+                Service Video
+              </h3>
+              <div className="overflow-hidden bg-black rounded-lg">
+                <video
+                  src={service.video}
+                  controls
+                  className="w-full max-h-[400px]"
+                  preload="metadata"
+                >
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+            </div>
+          )}
+
           <div>
             <h3 className="mb-2 text-lg font-medium">Service Details</h3>
             <div className="prose max-w-none">
-              <p>{service.details}</p>
+              <p className="whitespace-pre-wrap">{service.details}</p>
             </div>
           </div>
 
@@ -99,5 +129,5 @@ export default function ViewService({ service, onBack, onEdit }: ViewServiceProp
         </Button>
       </CardFooter>
     </Card>
-  )
+  );
 }
