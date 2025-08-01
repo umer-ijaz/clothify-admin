@@ -31,6 +31,7 @@ function ProductVariants({ formData, setFormData }) {
     setNewColorHex("#000000")
   }
 
+  
   const removeColorVariant = (index) => {
     setFormData((prev) => ({
       ...prev,
