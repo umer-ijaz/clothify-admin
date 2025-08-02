@@ -96,12 +96,14 @@ const OrdersPage = () => {
         const time = new Date().toLocaleString();
         const emailParams = {
           title: "Order Status Modified",
-          name: "Khurram Rehmat",
+          name: "Danielsbelieve",
           time: time,
-          message:`
+          message: `
   <p>
     Order status has been changed to <strong>${newStatus}</strong> for Order ID 
-    <strong>OID-${removeInvPrefix(invoiceId)}${base62ToLastFour(orderId)}</strong>.
+    <strong>OID-${removeInvPrefix(invoiceId)}${base62ToLastFour(
+            orderId
+          )}</strong>.
   </p>
   <p>
     Visit the link below to view your order:<br/>
@@ -111,8 +113,7 @@ const OrdersPage = () => {
     📞 0049 152 2381 5822<br/>
     🏠 Richthofenstraße 39, 24159 Kiel, Germany
   </p>
-`
-,
+`,
           to_email: email,
         };
         emailjs

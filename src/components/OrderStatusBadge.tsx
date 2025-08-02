@@ -6,7 +6,7 @@ import { useState } from "react";
 type OrderStatus =
   | "Pending"
   | "Processing"
-  | "Shipped"
+  | "Picked up"
   | "Delivered"
   | "Ready to Pick Up"
   | "Cancelled";
@@ -19,7 +19,7 @@ interface OrderStatusBadgeProps {
 const statusColors: { [key in OrderStatus]: string } = {
   Pending: "bg-yellow-100 text-yellow-800",
   Processing: "bg-blue-100 text-blue-800",
-  Shipped: "bg-purple-100 text-purple-800",
+  "Picked up": "bg-purple-100 text-purple-800",
   Delivered: "bg-green-100 text-green-800",
   Cancelled: "bg-red-100 text-red-800",
   "Ready to Pick Up": "bg-orange-100 text-orange-800",
@@ -28,7 +28,7 @@ const statusColors: { [key in OrderStatus]: string } = {
 const allStatusOptions: OrderStatus[] = [
   "Pending",
   "Processing",
-  "Shipped",
+  "Picked up",
   "Delivered",
   "Cancelled",
   "Ready to Pick Up",

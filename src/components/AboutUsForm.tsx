@@ -1,7 +1,5 @@
 "use client";
-
 import type React from "react";
-
 import { useState, useEffect } from "react";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -21,6 +19,7 @@ import {
   ShoppingBag,
   Clock,
   MapPin,
+  Video,
 } from "lucide-react";
 import { db, storage } from "../firebase/config";
 
@@ -71,32 +70,37 @@ interface CTASection {
   buttonLink: string;
 }
 
+interface VideoSection {
+  title: string;
+  description: string;
+  videoUrl: string;
+  thumbnailUrl: string;
+  enabled: boolean;
+}
+
 interface AboutUsData {
   // Our Story Section
   storyTitle: string;
   storyText: string[];
   storyImage: string;
-
   // Team Section
   teamTitle: string;
   teamDescription: string;
   teamMembers: TeamMember[];
-
   // Mission Statement Section
   missionTitle: string;
   missionDescription: string;
   missionValues: MissionValue[];
-
   // Why Choose Us Section
   chooseUsTitle: string;
   chooseUsDescription: string;
   chooseUsReasons: ChooseUsReason[];
-
   // Contact Info Section
   contactInfo: ContactInfo;
-
   // CTA Section
   ctaSection: CTASection;
+  // Video Section
+  videoSection: VideoSection;
 }
 
 // Default values for icons
@@ -113,6 +117,7 @@ const ICON_OPTIONS = [
 function AboutUsForm() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [aboutData, setAboutData] = useState<AboutUsData>({
@@ -120,12 +125,10 @@ function AboutUsForm() {
     storyTitle: "Our Story",
     storyText: ["", "", ""],
     storyImage: "",
-
     // Team Section
     teamTitle: "Meet Our Team",
     teamDescription: "",
     teamMembers: [],
-
     // Mission Statement Section
     missionTitle: "Mission Statement",
     missionDescription:
@@ -160,7 +163,6 @@ function AboutUsForm() {
         icon: "users",
       },
     ],
-
     // Why Choose Us Section
     chooseUsTitle: "Why Choose Us",
     chooseUsDescription:
@@ -188,7 +190,6 @@ function AboutUsForm() {
         icon: "map-pin",
       },
     ],
-
     // Contact Info Section
     contactInfo: {
       address: {
@@ -207,7 +208,6 @@ function AboutUsForm() {
         chat: "Available 24/7",
       },
     },
-
     // CTA Section
     ctaSection: {
       title: "Ready to Start Shopping?",
@@ -216,10 +216,21 @@ function AboutUsForm() {
       buttonText: "Browse Our Products",
       buttonLink: "/",
     },
+    // Video Section
+    videoSection: {
+      title: "Watch Our Story",
+      description:
+        "Get to know us better through our company introduction video.",
+      videoUrl: "",
+      thumbnailUrl: "",
+      enabled: false,
+    },
   });
 
   const [storyImageFile, setStoryImageFile] = useState<File | null>(null);
   const [storyImagePreview, setStoryImagePreview] = useState<string>("");
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoPreview, setVideoPreview] = useState<string>("");
   const [activeTab, setActiveTab] = useState<string>("story");
 
   // Fetch about us data
@@ -228,10 +239,8 @@ function AboutUsForm() {
       try {
         const docRef = doc(db, "settings", "aboutUs");
         const docSnap = await getDoc(docRef);
-
         if (docSnap.exists()) {
           const data = docSnap.data();
-
           // Merge with default values to ensure all fields exist
           setAboutData((prevData) => ({
             ...prevData,
@@ -245,12 +254,16 @@ function AboutUsForm() {
               ...prevData.ctaSection,
               ...(data.ctaSection || {}),
             },
+            videoSection: {
+              ...prevData.videoSection,
+              ...(data.videoSection || {}),
+            },
             // Ensure arrays exist
             missionValues: data.missionValues || prevData.missionValues,
             chooseUsReasons: data.chooseUsReasons || prevData.chooseUsReasons,
           }));
-
           setStoryImagePreview(data.storyImage || "");
+          setVideoPreview(data.videoSection?.videoUrl || "");
         }
       } catch (error) {
         console.error("Error fetching about data:", error);
@@ -279,12 +292,71 @@ function AboutUsForm() {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       setStoryImageFile(file);
-
       const reader = new FileReader();
       reader.onload = (e) => {
         setStoryImagePreview(e.target?.result as string);
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  // Handle video file selection
+  const handleVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+
+      // Check file size (limit to 100MB)
+      if (file.size > 100 * 1024 * 1024) {
+        setErrorMessage("Video file size must be less than 100MB");
+        return;
+      }
+
+      // Check file type
+      if (!file.type.startsWith("video/")) {
+        setErrorMessage("Please select a valid video file");
+        return;
+      }
+
+      setVideoFile(file);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setVideoPreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Upload video to Firebase Storage
+  const uploadVideo = async () => {
+    if (!videoFile) return null;
+
+    setUploadingVideo(true);
+    try {
+      const storageRef = ref(
+        storage,
+        `about-us/videos/video-${Date.now()}-${videoFile.name}`
+      );
+      await uploadBytes(storageRef, videoFile);
+      const videoUrl = await getDownloadURL(storageRef);
+
+      // Update video section with new URL
+      setAboutData((prev) => ({
+        ...prev,
+        videoSection: {
+          ...prev.videoSection,
+          videoUrl: videoUrl,
+        },
+      }));
+
+      setVideoPreview(videoUrl);
+      setSuccessMessage("Video uploaded successfully!");
+      return videoUrl;
+    } catch (error) {
+      console.error("Error uploading video:", error);
+      setErrorMessage("Failed to upload video. Please try again.");
+      return null;
+    } finally {
+      setUploadingVideo(false);
     }
   };
 
@@ -317,7 +389,6 @@ function AboutUsForm() {
   ) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-
       try {
         const storageRef = ref(
           storage,
@@ -325,7 +396,6 @@ function AboutUsForm() {
         );
         await uploadBytes(storageRef, file);
         const imageUrl = await getDownloadURL(storageRef);
-
         const newMembers = [...aboutData.teamMembers];
         newMembers[index] = { ...newMembers[index], image: imageUrl };
         setAboutData({ ...aboutData, teamMembers: newMembers });
@@ -464,14 +534,28 @@ function AboutUsForm() {
     });
   };
 
+  // Update Video section
+  const updateVideoSection = (
+    field: keyof VideoSection,
+    value: string | boolean
+  ) => {
+    setAboutData({
+      ...aboutData,
+      videoSection: {
+        ...aboutData.videoSection,
+        [field]: value,
+      },
+    });
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setErrorMessage(null);
-
     try {
       let storyImageUrl = aboutData.storyImage;
+      let videoUrl = aboutData.videoSection.videoUrl;
 
       // Upload story image if changed
       if (storyImageFile) {
@@ -480,12 +564,23 @@ function AboutUsForm() {
         storyImageUrl = await getDownloadURL(storageRef);
       }
 
+      // Upload video if changed
+      if (videoFile) {
+        const uploadedVideoUrl = await uploadVideo();
+        if (uploadedVideoUrl) {
+          videoUrl = uploadedVideoUrl;
+        }
+      }
+
       // Save to Firestore
       await setDoc(doc(db, "settings", "aboutUs"), {
         ...aboutData,
         storyImage: storyImageUrl,
+        videoSection: {
+          ...aboutData.videoSection,
+          videoUrl: videoUrl,
+        },
       });
-
       setSuccessMessage("About Us page updated successfully!");
     } catch (error) {
       console.error("Error saving about us data:", error);
@@ -499,7 +594,6 @@ function AboutUsForm() {
   const renderIcon = (iconName: string) => {
     const icon = ICON_OPTIONS.find((i) => i.value === iconName);
     if (!icon) return <Heart className="w-5 h-5" />;
-
     const IconComponent = icon.component;
     return <IconComponent className="w-5 h-5" />;
   };
@@ -571,6 +665,16 @@ function AboutUsForm() {
             </button>
             <button
               className={`mr-2 inline-block p-4 border-b-2 rounded-t-lg ${
+                activeTab === "video"
+                  ? "text-blue-600 border-blue-600"
+                  : "border-transparent hover:text-gray-600 hover:border-gray-300"
+              }`}
+              onClick={() => setActiveTab("video")}
+            >
+              Video
+            </button>
+            <button
+              className={`mr-2 inline-block p-4 border-b-2 rounded-t-lg ${
                 activeTab === "team"
                   ? "text-blue-600 border-blue-600"
                   : "border-transparent hover:text-gray-600 hover:border-gray-300"
@@ -631,7 +735,6 @@ function AboutUsForm() {
                   Our Story Section
                 </h3>
               </div>
-
               <div className="space-y-4">
                 <div>
                   <label
@@ -651,7 +754,6 @@ function AboutUsForm() {
                     className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
-
                 <div>
                   <label className="block text-sm font-medium text-gray-700">
                     Story Paragraphs
@@ -683,7 +785,6 @@ function AboutUsForm() {
                     <PlusCircle className="w-4 h-4 mr-2" /> Add Paragraph
                   </button>
                 </div>
-
                 <div>
                   <label
                     htmlFor="storyImage"
@@ -740,6 +841,185 @@ function AboutUsForm() {
             </div>
           )}
 
+          {/* Video Section */}
+          {activeTab === "video" && (
+            <div className="space-y-6">
+              <div>
+                <h3 className="pb-2 font-medium text-gray-700 border-b border-gray-200 text-md">
+                  Video Section
+                </h3>
+              </div>
+              <div className="space-y-4">
+                <div className="flex items-center">
+                  <input
+                    id="videoEnabled"
+                    type="checkbox"
+                    checked={aboutData.videoSection.enabled}
+                    onChange={(e) =>
+                      updateVideoSection("enabled", e.target.checked)
+                    }
+                    className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
+                  />
+                  <label
+                    htmlFor="videoEnabled"
+                    className="ml-2 text-sm font-medium text-gray-700"
+                  >
+                    Enable video section on About Us page
+                  </label>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="videoTitle"
+                    className="block text-sm font-medium text-gray-700"
+                  >
+                    Video Section Title
+                  </label>
+                  <input
+                    id="videoTitle"
+                    type="text"
+                    value={aboutData.videoSection.title}
+                    onChange={(e) =>
+                      updateVideoSection("title", e.target.value)
+                    }
+                    placeholder="Watch Our Story"
+                    className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="videoDescription"
+                    className="block text-sm font-medium text-gray-700"
+                  >
+                    Video Description
+                  </label>
+                  <textarea
+                    id="videoDescription"
+                    value={aboutData.videoSection.description}
+                    onChange={(e) =>
+                      updateVideoSection("description", e.target.value)
+                    }
+                    placeholder="Get to know us better through our company introduction video."
+                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Company Video
+                  </label>
+                  <div className="mt-2">
+                    {videoPreview ? (
+                      <div className="relative overflow-hidden bg-gray-100 border border-gray-200 rounded-md">
+                        <video
+                          src={videoPreview}
+                          controls
+                          className="w-full max-h-[400px]"
+                          preload="metadata"
+                        >
+                          Your browser does not support the video tag.
+                        </video>
+                        <div className="absolute bottom-2 right-2">
+                          <label className="cursor-pointer bg-white border border-gray-200 rounded-md px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 transition-colors">
+                            <input
+                              type="file"
+                              accept="video/*"
+                              className="hidden"
+                              onChange={handleVideoChange}
+                            />
+                            <Upload className="w-4 h-4 inline mr-1.5" />
+                            Change Video
+                          </label>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-12 text-center border-2 border-gray-300 border-dashed rounded-md">
+                        <Video className="w-12 h-12 mx-auto text-gray-400" />
+                        <div className="mt-4">
+                          <label className="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md cursor-pointer hover:bg-gray-50">
+                            <input
+                              type="file"
+                              accept="video/*"
+                              className="hidden"
+                              onChange={handleVideoChange}
+                            />
+                            <Upload className="w-4 h-4 mr-2" />
+                            Upload Video
+                          </label>
+                        </div>
+                        <p className="mt-2 text-xs text-gray-500">
+                          MP4, WebM, OGV up to 100MB
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {videoFile && !aboutData.videoSection.videoUrl && (
+                    <div className="mt-4">
+                      <button
+                        type="button"
+                        onClick={uploadVideo}
+                        disabled={uploadingVideo}
+                        className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {uploadingVideo ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Uploading Video...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="w-4 h-4 mr-2" />
+                            Upload Video to Server
+                          </>
+                        )}
+                      </button>
+                      <p className="mt-2 text-sm text-gray-500">
+                        Click to upload the video to Firebase Storage before
+                        saving the form.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {aboutData.videoSection.enabled && (
+                  <div className="p-4 mt-6 bg-gray-50 rounded-lg">
+                    <h4 className="mb-2 text-lg font-semibold text-gray-800">
+                      Preview:
+                    </h4>
+                    <div className="py-8 text-center">
+                      <h2 className="mb-3 text-2xl font-bold text-gray-900">
+                        {aboutData.videoSection.title || "Watch Our Story"}
+                      </h2>
+                      <p className="max-w-2xl mx-auto mb-6 text-gray-600">
+                        {aboutData.videoSection.description ||
+                          "Get to know us better through our company introduction video."}
+                      </p>
+                      {videoPreview ? (
+                        <div className="max-w-2xl mx-auto">
+                          <video
+                            src={videoPreview}
+                            controls
+                            className="w-full rounded-lg shadow-lg"
+                            preload="metadata"
+                          >
+                            Your browser does not support the video tag.
+                          </video>
+                        </div>
+                      ) : (
+                        <div className="max-w-2xl mx-auto p-8 bg-gray-200 rounded-lg">
+                          <Video className="w-16 h-16 mx-auto text-gray-400 mb-4" />
+                          <p className="text-gray-500">No video uploaded yet</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Team Section */}
           {activeTab === "team" && (
             <div className="space-y-6">
@@ -748,7 +1028,6 @@ function AboutUsForm() {
                   Team Section
                 </h3>
               </div>
-
               <div className="space-y-4">
                 <div>
                   <label
@@ -768,7 +1047,6 @@ function AboutUsForm() {
                     className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
-
                 <div>
                   <label
                     htmlFor="teamDescription"
@@ -790,7 +1068,6 @@ function AboutUsForm() {
                   />
                 </div>
               </div>
-
               {/* Team Members */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -805,7 +1082,6 @@ function AboutUsForm() {
                     <PlusCircle className="w-4 h-4 mr-2" /> Add Team Member
                   </button>
                 </div>
-
                 {aboutData.teamMembers.length === 0 ? (
                   <div className="p-6 text-center border border-gray-200 rounded-md bg-gray-50">
                     <p className="text-gray-500">No team members added yet.</p>
@@ -831,7 +1107,6 @@ function AboutUsForm() {
                       >
                         <X className="w-4 h-4" />
                       </button>
-
                       <div className="grid grid-cols-1 gap-6 mt-4 md:grid-cols-2">
                         <div className="space-y-4">
                           <div>
@@ -848,7 +1123,6 @@ function AboutUsForm() {
                               className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                             />
                           </div>
-
                           <div>
                             <label className="block text-sm font-medium text-gray-700">
                               Role/Position
@@ -863,7 +1137,6 @@ function AboutUsForm() {
                               className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                             />
                           </div>
-
                           <div>
                             <label className="block text-sm font-medium text-gray-700">
                               Bio
@@ -878,7 +1151,6 @@ function AboutUsForm() {
                             />
                           </div>
                         </div>
-
                         <div>
                           <label className="block text-sm font-medium text-gray-700">
                             Profile Image
@@ -955,7 +1227,6 @@ function AboutUsForm() {
                   Mission Statement Section
                 </h3>
               </div>
-
               <div className="space-y-4">
                 <div>
                   <label
@@ -978,7 +1249,6 @@ function AboutUsForm() {
                     className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
-
                 <div>
                   <label
                     htmlFor="missionDescription"
@@ -1000,7 +1270,6 @@ function AboutUsForm() {
                   />
                 </div>
               </div>
-
               {/* Mission Values */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -1015,7 +1284,6 @@ function AboutUsForm() {
                     <PlusCircle className="w-4 h-4 mr-2" /> Add Value
                   </button>
                 </div>
-
                 {aboutData.missionValues.map((value, index) => (
                   <div
                     key={value.id}
@@ -1028,7 +1296,6 @@ function AboutUsForm() {
                     >
                       <X className="w-4 h-4" />
                     </button>
-
                     <div className="grid grid-cols-1 gap-6 mt-4 md:grid-cols-2">
                       <div className="space-y-4">
                         <div>
@@ -1045,7 +1312,6 @@ function AboutUsForm() {
                             className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                           />
                         </div>
-
                         <div>
                           <label className="block text-sm font-medium text-gray-700">
                             Description
@@ -1064,7 +1330,6 @@ function AboutUsForm() {
                           />
                         </div>
                       </div>
-
                       <div>
                         <label className="block text-sm font-medium text-gray-700">
                           Icon
@@ -1110,7 +1375,6 @@ function AboutUsForm() {
                   Why Choose Us Section
                 </h3>
               </div>
-
               <div className="space-y-4">
                 <div>
                   <label
@@ -1133,7 +1397,6 @@ function AboutUsForm() {
                     className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
-
                 <div>
                   <label
                     htmlFor="chooseUsDescription"
@@ -1155,7 +1418,6 @@ function AboutUsForm() {
                   />
                 </div>
               </div>
-
               {/* Choose Us Reasons */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -1170,7 +1432,6 @@ function AboutUsForm() {
                     <PlusCircle className="w-4 h-4 mr-2" /> Add Reason
                   </button>
                 </div>
-
                 {aboutData.chooseUsReasons.map((reason, index) => (
                   <div
                     key={reason.id}
@@ -1183,7 +1444,6 @@ function AboutUsForm() {
                     >
                       <X className="w-4 h-4" />
                     </button>
-
                     <div className="grid grid-cols-1 gap-6 mt-4 md:grid-cols-2">
                       <div className="space-y-4">
                         <div>
@@ -1204,7 +1464,6 @@ function AboutUsForm() {
                             className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                           />
                         </div>
-
                         <div>
                           <label className="block text-sm font-medium text-gray-700">
                             Description
@@ -1223,7 +1482,6 @@ function AboutUsForm() {
                           />
                         </div>
                       </div>
-
                       <div>
                         <label className="block text-sm font-medium text-gray-700">
                           Icon
@@ -1273,7 +1531,6 @@ function AboutUsForm() {
                   Contact Information Section
                 </h3>
               </div>
-
               <div className="space-y-6">
                 {/* Address */}
                 <div className="p-5 bg-white border border-gray-200 rounded-lg shadow-sm">
@@ -1326,7 +1583,6 @@ function AboutUsForm() {
                     </div>
                   </div>
                 </div>
-
                 {/* Business Hours */}
                 <div className="p-5 bg-white border border-gray-200 rounded-lg shadow-sm">
                   <h4 className="flex items-center mb-4 font-medium text-gray-700 text-md">
@@ -1378,7 +1634,6 @@ function AboutUsForm() {
                     </div>
                   </div>
                 </div>
-
                 {/* Customer Support */}
                 <div className="p-5 bg-white border border-gray-200 rounded-lg shadow-sm">
                   <h4 className="flex items-center mb-4 font-medium text-gray-700 text-md">
@@ -1442,7 +1697,6 @@ function AboutUsForm() {
                   Call to Action Section
                 </h3>
               </div>
-
               <div className="space-y-4">
                 <div>
                   <label
@@ -1460,7 +1714,6 @@ function AboutUsForm() {
                     className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
-
                 <div>
                   <label
                     htmlFor="ctaDescription"
@@ -1478,7 +1731,6 @@ function AboutUsForm() {
                     className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 min-h-[100px] resize-y white-space: pre-wrap"
                   />
                 </div>
-
                 <div>
                   <label
                     htmlFor="ctaButtonText"
@@ -1497,7 +1749,6 @@ function AboutUsForm() {
                     className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
-
                 <div>
                   <label
                     htmlFor="ctaButtonLink"
@@ -1516,7 +1767,6 @@ function AboutUsForm() {
                     className="block w-full px-3 py-2 mt-1 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
-
                 <div className="p-4 mt-6 text-white rounded-lg bg-gradient-to-r from-red-600 to-orange-500">
                   <h4 className="mb-2 text-xl font-bold">Preview:</h4>
                   <div className="py-8 text-center">

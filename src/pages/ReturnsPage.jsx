@@ -378,7 +378,7 @@ function ReturnsPage() {
     setAdminMessage("") // Clear message on modal close
   }
 
-  const sendReturnStatusEmail = (newStatus, orderId, email, name = "Khurram Rehmat") => {
+  const sendReturnStatusEmail = (newStatus, orderId, email, name = "Danielsbelieve") => {
   const time = new Date().toLocaleString();
 
   const emailParams = {
@@ -388,7 +388,7 @@ function ReturnsPage() {
     message: `
       <p>
         Return status has been changed to <strong>${newStatus}</strong> for Order ID 
-        <strong>OID-${orderId}</strong>.
+        <strong>${orderId}</strong>.
       </p>
       <p>
         Visit the link below to view your order:<br/>
@@ -417,7 +417,7 @@ function ReturnsPage() {
     });
 };
 
-const sendRejectStatusEmail = (newStatus, orderId, email,reason, name = "Khurram Rehmat") => {
+const sendRejectStatusEmail = (newStatus, orderId, email,reason, name = "Danielsbelieve") => {
   const time = new Date().toLocaleString();
 
   const emailParams = {
@@ -427,7 +427,7 @@ const sendRejectStatusEmail = (newStatus, orderId, email,reason, name = "Khurram
     message: `
       <p>
         Return status has been changed to <strong>${newStatus}</strong> for Order ID 
-        <strong>OID-${orderId}</strong>
+        <strong>${orderId}</strong>
         due to following reasons:
       </p>
       <p>${reason}</p>
@@ -458,7 +458,7 @@ const sendRejectStatusEmail = (newStatus, orderId, email,reason, name = "Khurram
     });
 };
 
-const sendInspectionStatusEmail = (newStatus, orderId, email, name = "Khurram Rehmat") => {
+const sendInspectionStatusEmail = (newStatus, orderId, email, name = "Danielsbelieve") => {
   const time = new Date().toLocaleString();
 
   const emailParams = {
@@ -468,7 +468,7 @@ const sendInspectionStatusEmail = (newStatus, orderId, email, name = "Khurram Re
     message: `
       <p>
         Inspection status has been changed for Return Request to <strong>${newStatus}</strong> for Order ID 
-        <strong>OID-${orderId}</strong>.
+        <strong>${orderId}</strong>.
       </p>
       <p>
         Visit the link below to view your order:<br/>
