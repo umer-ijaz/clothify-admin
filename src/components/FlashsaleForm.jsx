@@ -13,6 +13,7 @@ import { v4 as uuidv4 } from "uuid"
 
 
 function FlashsaleForm() {
+  console.log("🔥 FLASHSALE FORM LOADED 🔥")
   const { id } = useParams()
   const navigate = useNavigate()
   const isEditMode = !!id
@@ -40,8 +41,12 @@ function FlashsaleForm() {
     material: "",
     features: [],
     variants: [],
-    isFlashSale: false, // ✅ New field
-    isBoth: false,      // ✅ New field
+    hasVariations: false,
+    simpleColors: [],
+    simpleSizes: [],
+    simpleOutOfStockSizes: [],
+    isFlashSale: false,
+    isBoth: false,
   })
 
   const [mainImage, setMainImage] = useState(null)
@@ -107,6 +112,10 @@ function FlashsaleForm() {
           material: product.material || "",
           features: product.features || [],
           variants: variants,
+          hasVariations: product.hasVariations || false,
+          simpleColors: product.simpleColors || [],
+          simpleSizes: product.simpleSizes || [],
+          simpleOutOfStockSizes: product.simpleOutOfStockSizes || [],
           isFlashSale: product.isFlashSale || false,
           isBoth: product.isBoth || false,
         })
@@ -320,21 +329,50 @@ if (Array.isArray(variant.subImageFiles) && variant.subImageFiles.length > 0) {
           ? ((formData.originalPrice - formData.currentPrice) / formData.originalPrice) * 100
           : 0
 
-      const productData = {
+      // Clean data - remove undefined values and ensure required fields
+      const cleanProductData = (data) => {
+        const cleaned = {}
+        Object.keys(data).forEach(key => {
+          if (data[key] !== undefined) {
+            cleaned[key] = data[key]
+          }
+        })
+        
+        // Ensure required fields have defaults
+        cleaned.hasVariations = cleaned.hasVariations ?? false
+        cleaned.simpleColors = cleaned.simpleColors ?? []
+        cleaned.simpleSizes = cleaned.simpleSizes ?? []
+        cleaned.simpleOutOfStockSizes = cleaned.simpleOutOfStockSizes ?? []
+        cleaned.rating = cleaned.rating ?? 0
+        cleaned.reviewsCount = cleaned.reviewsCount ?? 0
+        cleaned.reviews = cleaned.reviews ?? []
+        cleaned.discount = cleaned.discount ?? 0
+        cleaned.isFlashSale = cleaned.isFlashSale ?? false
+        cleaned.isBoth = cleaned.isBoth ?? false
+        
+        return cleaned
+      }
+
+      const productData = cleanProductData({
         ...formData,
+        discount: formData.discount || 0, // Use form discount instead of calculating
         productId,
+        rating: formData.rating || 0,
+        reviewsCount: formData.reviewsCount || 0,
+        reviews: [],
         image: mainImageUrl,
         images: additionalImageUrls,
         variants: processedVariants,
-        discount: Math.round(discountAmount),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        rating: 0,
-        reviewsCount: 0,
-        reviews: [],
+        hasVariations: formData.hasVariations || false,
+        simpleColors: formData.simpleColors || [],
+        simpleSizes: formData.simpleSizes || [],
+        simpleOutOfStockSizes: formData.simpleOutOfStockSizes || [],
         isFlashSale: formData.isFlashSale,
         isBoth: formData.isBoth,
-      }
+      })
+
+      console.log("Final productData being sent:", productData)
+      console.log("hasVariations value:", productData.hasVariations)
 
       if (isEditMode) {
         await updateFlashProduct(id, productData)

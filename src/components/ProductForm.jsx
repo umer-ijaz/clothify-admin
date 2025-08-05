@@ -13,6 +13,7 @@ import { v4 as uuidv4 } from "uuid"
 
 
 function ProductForm() {
+  console.log("📦 REGULAR PRODUCT FORM LOADED 📦")
   const { id } = useParams()
   const navigate = useNavigate()
   const isEditMode = !!id
@@ -325,7 +326,29 @@ if (Array.isArray(variant.subImageFiles) && variant.subImageFiles.length > 0) {
         }),
       )
 
-      const productData = {
+      // Clean data - remove undefined values and ensure required fields
+      const cleanProductData = (data) => {
+        const cleaned = {}
+        Object.keys(data).forEach(key => {
+          if (data[key] !== undefined) {
+            cleaned[key] = data[key]
+          }
+        })
+        
+        // Ensure required fields have defaults
+        cleaned.hasVariations = cleaned.hasVariations ?? false
+        cleaned.simpleColors = cleaned.simpleColors ?? []
+        cleaned.simpleSizes = cleaned.simpleSizes ?? []
+        cleaned.simpleOutOfStockSizes = cleaned.simpleOutOfStockSizes ?? []
+        cleaned.rating = cleaned.rating ?? 0
+        cleaned.reviewsCount = cleaned.reviewsCount ?? 0
+        cleaned.reviews = cleaned.reviews ?? []
+        cleaned.discount = cleaned.discount ?? 0
+        
+        return cleaned
+      }
+
+      const productData = cleanProductData({
         ...formData,
         discount: formData.discount || 0, // Use form discount instead of calculating
         productId: productId,
@@ -335,11 +358,14 @@ if (Array.isArray(variant.subImageFiles) && variant.subImageFiles.length > 0) {
         image: mainImageUrl,
         images: additionalImageUrls,
         variants: processedVariants,
-        hasVariations: formData.hasVariations,
-        simpleColors: formData.simpleColors,
-        simpleSizes: formData.simpleSizes,
-        simpleOutOfStockSizes: formData.simpleOutOfStockSizes,
-      }
+        hasVariations: formData.hasVariations || false,
+        simpleColors: formData.simpleColors || [],
+        simpleSizes: formData.simpleSizes || [],
+        simpleOutOfStockSizes: formData.simpleOutOfStockSizes || [],
+      })
+
+      console.log("Final productData being sent:", productData)
+      console.log("hasVariations value:", productData.hasVariations)
 
       if (isEditMode) {
         await updateProduct(id, productData)
