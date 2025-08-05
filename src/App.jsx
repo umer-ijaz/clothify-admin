@@ -37,6 +37,7 @@ import { ExpressDeliveryProvider } from "./contexts/ExpressDeliveryContext";
 import DeliveryPriceManagement from "./pages/DeliveryPriceManagement";
 import Impression from "./pages/impression";
 import ExpressDeliveryManagement from "./pages/ExpressDeliveryManagement";
+import Announcement from "./pages/announcements"
 
 function App() {
   const { currentUser, loading } = useAuth();
@@ -118,6 +119,12 @@ function App() {
                           path="/carousel"
                           element={
                             currentUser ? <Carousel /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/announcement"
+                          element={
+                            currentUser ? <Announcement /> : <Navigate to="/login" />
                           }
                         />
                         <Route

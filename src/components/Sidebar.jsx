@@ -10,6 +10,7 @@ import {
   Layout,
   Truck,
   CornerDownLeft, // Import the icon
+  Megaphone
 } from "lucide-react";
 
 
@@ -56,6 +57,14 @@ function Sidebar() {
             <FaBolt className="nav-icon" />
             Flash Sale Products
           </Link>
+          <Link
+  to="/announcement"
+  className={`nav-item ${isActive("/announcement") ? "active" : ""}`}
+>
+  <Megaphone className="w-5 h-5 nav-icon" />
+  <span>Announcement</span>
+</Link>
+
           <Link
             to="/carousel"
             className={`nav-item ${isActive("/carousel") || location.pathname.includes("/carousel/") ? "active" : ""}`}
