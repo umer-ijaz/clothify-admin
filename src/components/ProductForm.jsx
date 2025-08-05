@@ -188,12 +188,39 @@ function ProductForm() {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target
-    const numericFields = ["currentPrice", "originalPrice", "stock"]
+    const numericFields = ["currentPrice", "originalPrice", "discount", "stock"]
+    
     if (numericFields.includes(name)) {
-      setFormData((prev) => ({
-        ...prev,
-        [name]: value === "" ? "" : Number(value),
-      }))
+      const numericValue = value === "" ? "" : Number(value)
+      
+      setFormData((prev) => {
+        const updated = {
+          ...prev,
+          [name]: numericValue,
+        }
+        
+        // Calculate prices based on which field was changed
+        if (name === "originalPrice" || name === "currentPrice") {
+          // If original or current price changed, calculate discount
+          if (updated.originalPrice && updated.currentPrice && updated.originalPrice > updated.currentPrice) {
+            updated.discount = Number((updated.originalPrice - updated.currentPrice).toFixed(2))
+          } else {
+            updated.discount = 0
+          }
+        } else if (name === "discount") {
+          // If discount changed, calculate current price from original price
+          if (updated.originalPrice && numericValue >= 0) {
+            updated.currentPrice = Number((updated.originalPrice - numericValue).toFixed(2))
+            // Ensure current price doesn't go below 0
+            if (updated.currentPrice < 0) {
+              updated.currentPrice = 0
+              updated.discount = updated.originalPrice
+            }
+          }
+        }
+        
+        return updated
+      })
     } else {
       setFormData((prev) => ({
         ...prev,
@@ -298,14 +325,9 @@ if (Array.isArray(variant.subImageFiles) && variant.subImageFiles.length > 0) {
         }),
       )
 
-      const calculatedDiscount =
-        formData.originalPrice && formData.currentPrice && formData.originalPrice > formData.currentPrice
-          ? Number((formData.originalPrice - formData.currentPrice).toFixed(2))
-          : 0
-
       const productData = {
         ...formData,
-        discount: calculatedDiscount,
+        discount: formData.discount || 0, // Use form discount instead of calculating
         productId: productId,
         rating: formData.rating || 0,
         reviewsCount: formData.reviewsCount || 0,
@@ -313,8 +335,10 @@ if (Array.isArray(variant.subImageFiles) && variant.subImageFiles.length > 0) {
         image: mainImageUrl,
         images: additionalImageUrls,
         variants: processedVariants,
-        isFlashSale: formData.isFlashSale,
-        isBoth: formData.isBoth,
+        hasVariations: formData.hasVariations,
+        simpleColors: formData.simpleColors,
+        simpleSizes: formData.simpleSizes,
+        simpleOutOfStockSizes: formData.simpleOutOfStockSizes,
       }
 
       if (isEditMode) {

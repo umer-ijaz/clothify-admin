@@ -209,21 +209,22 @@ function FlashsaleBasicInfo({
             />
           </div>
           <div>
-            <label htmlFor="discountDisplay" className="block mb-1 text-sm font-medium text-gray-700">
+            <label htmlFor="discount" className="block mb-1 text-sm font-medium text-gray-700">
               Discount ($)
             </label>
             <input
               type="number"
-              id="discountDisplay"
-              name="discountDisplay"
-              value={
-                formData.originalPrice && formData.currentPrice && formData.originalPrice > formData.currentPrice
-                  ? (formData.originalPrice - formData.currentPrice).toFixed(2)
-                  : "0.00"
-              }
-              disabled
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md bg-gray-50 focus:outline-none"
+              id="discount"
+              name="discount"
+              value={formData.discount || ""}
+              onChange={handleInputChange}
+              min="0"
+              step="0.01"
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
+            <p className="mt-1 text-xs text-gray-500">
+              Auto-calculates when Original/Current price changes, or enter manually
+            </p>
           </div>
         </div>
 

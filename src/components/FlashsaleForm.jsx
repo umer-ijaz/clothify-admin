@@ -186,12 +186,39 @@ function FlashsaleForm() {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target
-    const numericFields = ["currentPrice", "originalPrice", "stock"]
+    const numericFields = ["currentPrice", "originalPrice", "discount", "stock"]
+    
     if (numericFields.includes(name)) {
-      setFormData((prev) => ({
-        ...prev,
-        [name]: value === "" ? "" : Number(value),
-      }))
+      const numericValue = value === "" ? "" : Number(value)
+      
+      setFormData((prev) => {
+        const updated = {
+          ...prev,
+          [name]: numericValue,
+        }
+        
+        // Calculate prices based on which field was changed
+        if (name === "originalPrice" || name === "currentPrice") {
+          // If original or current price changed, calculate discount
+          if (updated.originalPrice && updated.currentPrice && updated.originalPrice > updated.currentPrice) {
+            updated.discount = Number((updated.originalPrice - updated.currentPrice).toFixed(2))
+          } else {
+            updated.discount = 0
+          }
+        } else if (name === "discount") {
+          // If discount changed, calculate current price from original price
+          if (updated.originalPrice && numericValue >= 0) {
+            updated.currentPrice = Number((updated.originalPrice - numericValue).toFixed(2))
+            // Ensure current price doesn't go below 0
+            if (updated.currentPrice < 0) {
+              updated.currentPrice = 0
+              updated.discount = updated.originalPrice
+            }
+          }
+        }
+        
+        return updated
+      })
     } else {
       setFormData((prev) => ({
         ...prev,
