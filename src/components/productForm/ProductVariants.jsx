@@ -21,7 +21,7 @@ function ProductVariants({ formData, setFormData }) {
       subImages: [],
       subImageFiles: [],
     }
- 
+  
     setFormData((prev) => ({
       ...prev,
       variants: [...(prev.variants || []), newVariant],
