@@ -40,6 +40,8 @@ function FlashsaleForm() {
     material: "",
     features: [],
     variants: [],
+    isFlashSale: false, // ✅ New field
+    isBoth: false,      // ✅ New field
   })
 
   const [mainImage, setMainImage] = useState(null)
@@ -105,6 +107,8 @@ function FlashsaleForm() {
           material: product.material || "",
           features: product.features || [],
           variants: variants,
+          isFlashSale: product.isFlashSale || false,
+          isBoth: product.isBoth || false,
         })
 
         // If product has a category, immediately set the subcategories
@@ -301,6 +305,8 @@ if (Array.isArray(variant.subImageFiles) && variant.subImageFiles.length > 0) {
         rating: 0,
         reviewsCount: 0,
         reviews: [],
+        isFlashSale: formData.isFlashSale,
+        isBoth: formData.isBoth,
       }
 
       if (isEditMode) {

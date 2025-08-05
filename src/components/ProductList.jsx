@@ -1,17 +1,31 @@
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import { getProducts, deleteProduct } from "../firebase/productService"
-import { Package, Search, Filter, Trash2, Edit, Plus, Eye, X } from "lucide-react"
+import { Package, Search, Filter, Trash2, Edit, Plus, Eye, X ,Zap} from "lucide-react"
+import { all } from "axios"
 
 function ProductList() {
   const [products, setProducts] = useState([])
+  const [allProducts, setAllProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("")
   const [stockFilter, setStockFilter] = useState("all")
   const [categories, setCategories] = useState([])
   const [confirmDelete, setConfirmDelete] = useState(null)
+  const [showFlashSaleOnly, setShowFlashSaleOnly] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState(null)
+
+  useEffect(() => {
+    if (showFlashSaleOnly) {
+      const flashSaleItems = products.filter(
+        (product) => product.isFlashSale === true
+      )
+      setProducts(flashSaleItems)
+    } else {
+      setProducts(allProducts)
+    }
+  }, [showFlashSaleOnly, products])
 
   useEffect(() => {
     fetchProducts()
@@ -22,6 +36,7 @@ function ProductList() {
       setLoading(true)
       const productsData = await getProducts()
       setProducts(productsData)
+      setAllProducts(productsData)
       // Extract unique categories
       const uniqueCategories = [...new Set(productsData.map((product) => product.category))]
       setCategories(uniqueCategories)
@@ -140,6 +155,17 @@ function ProductList() {
               </select>
               <Filter className="absolute w-4 h-4 text-gray-400 transform -translate-y-1/2 pointer-events-none right-3 top-1/2" />
             </div>
+            <div>
+              <label className="flex items-center mb-6 space-x-2">
+                      <input
+                        type="checkbox"
+                        checked={showFlashSaleOnly}
+                        onChange={(e) => setShowFlashSaleOnly(e.target.checked)}
+                        className="w-4 h-4 accent-red-500"
+                      />
+                      <span className="text-sm md:text-base">FlashSales</span>
+                    </label>
+            </div>
           </div>
         </div>
       </div>
@@ -180,10 +206,13 @@ function ProductList() {
                     <td className="px-4 py-3">
                       <div className="relative w-12 h-12 overflow-hidden rounded-md">
                         <img
-                          src={product.image || "/placeholder.svg"}
+                          src={product.variants[0].mainImage || "/placeholder.svg"}
                           alt={product.name}
                           className="absolute inset-0 object-cover w-full h-full"
                         />
+                        {product.isFlashSale === true ?  <div className="absolute top-0 right-0 px-1 text-xs text-white bg-blue-500 rounded-bl">
+                          <Zap className="w-3 h-3" />
+                        </div> : null}
                       </div>
                     </td>
                     <td className="px-4 py-3 font-medium">

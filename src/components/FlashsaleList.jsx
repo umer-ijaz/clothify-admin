@@ -4,6 +4,7 @@ import { Link } from "react-router-dom"
 import { getFlashProducts, deleteFlashProduct } from "../firebase/flashproductService"
 import { getCategories } from "../firebase/categoryService"
 import { Search, Filter, Trash2, Edit, Plus, Zap, Eye, X } from "lucide-react"
+import { getProduct } from "../firebase/productService"
 
 function FlashsaleList() {
   const [products, setProducts] = useState([])
@@ -184,7 +185,7 @@ function FlashsaleList() {
                     <td className="px-4 py-3">
                       <div className="relative w-12 h-12 overflow-hidden rounded-md">
                         <img
-                          src={product.image || "/placeholder.svg"}
+                          src={product.variants[0].mainImage || "/placeholder.svg"}
                           alt={product.name}
                           className="absolute inset-0 object-cover w-full h-full"
                         />

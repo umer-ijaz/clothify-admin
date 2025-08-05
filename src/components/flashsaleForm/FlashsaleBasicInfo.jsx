@@ -48,7 +48,39 @@ function FlashsaleBasicInfo({
             <p className="mt-1 text-xs text-gray-500">Auto-generated unique product identifier</p>
           </div>
         </div>
+ <div className="grid grid-cols-1 gap-4 mt-4 sm:grid-cols-2">
+  <div className="flex items-center">
+    <input
+      type="checkbox"
+      id="isFlashSale"
+      name="isFlashSale"
+      checked={formData.isFlashSale}
+      onChange={(e) =>
+        handleInputChange({ target: { name: "isFlashSale", value: e.target.checked } })
+      }
+      className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+    />
+    <label htmlFor="isFlashSale" className="ml-2 text-sm font-medium text-gray-700">
+      Flash Sale Product
+    </label>
+  </div>
 
+  <div className="flex items-center">
+    <input
+      type="checkbox"
+      id="isBoth"
+      name="isBoth"
+      checked={formData.isBoth}
+      onChange={(e) =>
+        handleInputChange({ target: { name: "isBoth", value: e.target.checked } })
+      }
+      className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+    />
+    <label htmlFor="isBoth" className="ml-2 text-sm font-medium text-gray-700">
+      Show in Both (Male + Female)
+    </label>
+  </div>
+</div>
         {/* Category & Subcategory */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>

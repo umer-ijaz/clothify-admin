@@ -25,22 +25,25 @@ function ProductForm() {
   const [initialLoadComplete, setInitialLoadComplete] = useState(false)
 
   const [formData, setFormData] = useState({
-    name: "",
-    category: "",
-    subcategory: "",
-    currentPrice: "",
-    originalPrice: "",
-    discount: "",
-    stock: "",
-    rating: 0,
-    reviewsCount: 0,
-    brand: "",
-    sku: "",
-    description: "",
-    material: "",
-    features: [],
-    variants: [],
-  })
+  name: "",
+  category: "",
+  subcategory: "",
+  currentPrice: "",
+  originalPrice: "",
+  discount: "",
+  stock: "",
+  rating: 0,
+  reviewsCount: 0,
+  brand: "",
+  sku: "",
+  description: "",
+  material: "",
+  features: [],
+  variants: [],
+  isFlashSale: false, // ✅ New field
+  isBoth: false,      // ✅ New field
+})
+
 
   const [mainImage, setMainImage] = useState(null)
   const [mainImagePreview, setMainImagePreview] = useState("")
@@ -106,6 +109,8 @@ function ProductForm() {
           material: product.material || "",
           features: product.features || [],
           variants: variants,
+          isFlashSale: product.isFlashSale || false,
+          isBoth: product.isBoth || false,
         })
 
         // If product has a category, immediately set the subcategories
@@ -308,6 +313,8 @@ if (Array.isArray(variant.subImageFiles) && variant.subImageFiles.length > 0) {
         image: mainImageUrl,
         images: additionalImageUrls,
         variants: processedVariants,
+        isFlashSale: formData.isFlashSale,
+        isBoth: formData.isBoth,
       }
 
       if (isEditMode) {
