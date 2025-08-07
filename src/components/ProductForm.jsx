@@ -41,6 +41,10 @@ function ProductForm() {
   material: "",
   features: [],
   variants: [],
+  hasVariations: false,
+  simpleColors: [],
+  simpleSizes: [],
+  simpleOutOfStockSizes: [],
   isFlashSale: false, // ✅ New field
   isBoth: false,      // ✅ New field
 })
@@ -110,6 +114,10 @@ function ProductForm() {
           material: product.material || "",
           features: product.features || [],
           variants: variants,
+          hasVariations: product.hasVariations || false,
+          simpleColors: product.simpleColors || [],
+          simpleSizes: product.simpleSizes || [],
+          simpleOutOfStockSizes: product.simpleOutOfStockSizes || [],
           isFlashSale: product.isFlashSale || false,
           isBoth: product.isBoth || false,
         })

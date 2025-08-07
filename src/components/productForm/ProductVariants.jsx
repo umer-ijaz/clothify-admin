@@ -6,8 +6,42 @@ function ProductVariants({ formData, setFormData }) {
   const [newColorName, setNewColorName] = useState("")
   const [newColorHex, setNewColorHex] = useState("#000000")
   const [editingVariant, setEditingVariant] = useState(null)
-  const [newSize, setNewSize] = useState("")
-  const [newOutOfStockSize, setNewOutOfStockSize] = useState("")
+  // Change to objects to track per-variant sizes
+  const [newSizes, setNewSizes] = useState({})
+  const [newOutOfStockSizes, setNewOutOfStockSizes] = useState({})
+
+  // Standard EU shoe sizes for dropdown
+  const standardShoeSizes = [
+    "35", "35.5", "36", "36.5", "37", "37.5", "38", "38.5", 
+    "39", "39.5", "40", "40.5", "41", "41.5", "42", "42.5", 
+    "43", "43.5", "44", "44.5", "45", "45.5", "46", "47", "48"
+  ]
+
+  // Standard clothing sizes for dropdown
+  const standardClothingSizes = [
+    "XS", "S", "M", "L", "XL", "XXL", "XXXL", "4XL", "5XL"
+  ]
+
+  // Check if current category is shoes
+  const isShoesCategory = formData.category?.toLowerCase() === "shoes" || formData.category?.toLowerCase() === "schuhe"
+  
+  // Check if current category is clothing (add more clothing categories as needed)
+  const isClothingCategory = [
+    "clothing","Men", "Women", "men", "women",  "kleidung",  "t-shirts", "pants", "hosen", 
+    "dresses", "kleider", "jackets", "jacken", "sweaters", "pullover",
+    "hoodies", "kapuzenpullover", "tops", "oberteile", "jeans", "skirts", "röcke", 
+    "blouses", "blusen", "coats", "mäntel", "blazers", "sakko", "cardigans", 
+    "strickjacken", "knitwear", "strickwaren", "sportswear", "sportbekleidung",
+    "underwear", "unterwäsche", "swimwear", "bademode", "formal", "formell",
+    "casual", "freizeitkleidung", "business", "geschäftskleidung"
+  ].includes(formData.category?.toLowerCase())
+
+  // Get appropriate size options based on category
+  const getSizeOptions = () => {
+    if (isShoesCategory) return standardShoeSizes
+    if (isClothingCategory) return standardClothingSizes
+    return [] // Return empty array for text input
+  }
 
   const addColorVariant = () => {
     if (!newColorName.trim()) return
@@ -52,15 +86,18 @@ function ProductVariants({ formData, setFormData }) {
   }
 
   const addSizeToVariant = (variantIndex) => {
-    if (!newSize.trim()) return
+    const currentNewSize = newSizes[variantIndex] || ""
+    if (!currentNewSize.trim()) return
 
     const variant = formData.variants[variantIndex]
-    if (variant.sizes.includes(newSize)) return
+    if (variant.sizes.includes(currentNewSize)) return
 
     updateVariant(variantIndex, {
-      sizes: [...variant.sizes, newSize],
+      sizes: [...variant.sizes, currentNewSize],
     })
-    setNewSize("")
+    
+    // Clear the size for this specific variant
+    setNewSizes(prev => ({ ...prev, [variantIndex]: "" }))
   }
 
   const removeSizeFromVariant = (variantIndex, sizeToRemove) => {
@@ -71,15 +108,18 @@ function ProductVariants({ formData, setFormData }) {
   }
 
   const addOutOfStockSizeToVariant = (variantIndex) => {
-    if (!newOutOfStockSize.trim()) return
+    const currentNewOutOfStockSize = newOutOfStockSizes[variantIndex] || ""
+    if (!currentNewOutOfStockSize.trim()) return
 
     const variant = formData.variants[variantIndex]
-    if (variant.outOfStockSizes.includes(newOutOfStockSize)) return
+    if (variant.outOfStockSizes.includes(currentNewOutOfStockSize)) return
 
     updateVariant(variantIndex, {
-      outOfStockSizes: [...variant.outOfStockSizes, newOutOfStockSize],
+      outOfStockSizes: [...variant.outOfStockSizes, currentNewOutOfStockSize],
     })
-    setNewOutOfStockSize("")
+    
+    // Clear the out of stock size for this specific variant
+    setNewOutOfStockSizes(prev => ({ ...prev, [variantIndex]: "" }))
   }
 
   const removeOutOfStockSizeFromVariant = (variantIndex, sizeToRemove) => {
@@ -103,8 +143,8 @@ function ProductVariants({ formData, setFormData }) {
     const files = Array.from(e.target.files || [])
     if (files.length > 0) {
       const variant = formData.variants[variantIndex]
-      const newSubImageFiles = [...variant.subImageFiles, ...files]
-      const newSubImages = [...variant.subImages, ...files.map((file) => URL.createObjectURL(file))]
+      const newSubImageFiles = [...(variant.subImageFiles || []), ...files]
+      const newSubImages = [...(variant.subImages || []), ...files.map((file) => URL.createObjectURL(file))]
 
       updateVariant(variantIndex, {
         subImageFiles: newSubImageFiles,
@@ -116,8 +156,8 @@ function ProductVariants({ formData, setFormData }) {
   const removeSubImage = (variantIndex, imageIndex) => {
     const variant = formData.variants[variantIndex]
     updateVariant(variantIndex, {
-      subImages: variant.subImages.filter((_, i) => i !== imageIndex),
-      subImageFiles: variant.subImageFiles.filter((_, i) => i !== imageIndex),
+      subImages: (variant.subImages || []).filter((_, i) => i !== imageIndex),
+      subImageFiles: (variant.subImageFiles || []).filter((_, i) => i !== imageIndex),
     })
   }
 
@@ -225,13 +265,32 @@ function ProductVariants({ formData, setFormData }) {
               <div>
                 <h4 className="text-sm font-medium text-gray-700 mb-2">Available Sizes</h4>
                 <div className="flex items-center space-x-2 mb-2">
-                  <input
-                    type="text"
-                    value={newSize}
-                    onChange={(e) => setNewSize(e.target.value)}
-                    placeholder="Add size (e.g. S, M, L)"
-                    className="flex-grow px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+                  {(isShoesCategory || isClothingCategory) ? (
+                    // Dropdown for shoes and clothing
+                    <select
+                      value={newSizes[variantIndex] || ""}
+                      onChange={(e) => setNewSizes(prev => ({ ...prev, [variantIndex]: e.target.value }))}
+                      className="flex-grow px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">
+                        {isShoesCategory ? "Select shoe size" : "Select clothing size"}
+                      </option>
+                      {getSizeOptions().map((size) => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    // Text input for other categories
+                    <input
+                      type="text"
+                      value={newSizes[variantIndex] || ""}
+                      onChange={(e) => setNewSizes(prev => ({ ...prev, [variantIndex]: e.target.value }))}
+                      placeholder="Add size (e.g. Small, Medium, Large)"
+                      className="flex-grow px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => addSizeToVariant(variantIndex)}
@@ -260,13 +319,32 @@ function ProductVariants({ formData, setFormData }) {
 
                 <h4 className="text-sm font-medium text-gray-700 mb-2">Out of Stock Sizes</h4>
                 <div className="flex items-center space-x-2 mb-2">
-                  <input
-                    type="text"
-                    value={newOutOfStockSize}
-                    onChange={(e) => setNewOutOfStockSize(e.target.value)}
-                    placeholder="Add out of stock size"
-                    className="flex-grow px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+                  {(isShoesCategory || isClothingCategory) ? (
+                    // Dropdown for shoes and clothing
+                    <select
+                      value={newOutOfStockSizes[variantIndex] || ""}
+                      onChange={(e) => setNewOutOfStockSizes(prev => ({ ...prev, [variantIndex]: e.target.value }))}
+                      className="flex-grow px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">
+                        {isShoesCategory ? "Select out of stock shoe size" : "Select out of stock clothing size"}
+                      </option>
+                      {getSizeOptions().map((size) => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    // Text input for other categories
+                    <input
+                      type="text"
+                      value={newOutOfStockSizes[variantIndex] || ""}
+                      onChange={(e) => setNewOutOfStockSizes(prev => ({ ...prev, [variantIndex]: e.target.value }))}
+                      placeholder="Add out of stock size"
+                      className="flex-grow px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => addOutOfStockSizeToVariant(variantIndex)}
@@ -341,7 +419,7 @@ function ProductVariants({ formData, setFormData }) {
                     Add Images
                   </label>
                 </div>
-                {variant.subImages.length > 0 && (
+                {(variant.subImages && variant.subImages.length > 0) && (
                   <div className="grid grid-cols-3 gap-2">
                     {variant.subImages.map((image, imageIndex) => (
                       <div key={imageIndex} className="relative">
