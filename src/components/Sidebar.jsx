@@ -5,7 +5,10 @@ import { useAuth } from "../contexts/AuthContext"
 import "../styles/Sidebar.css"
 import { FaEdit, FaImages, FaPeopleCarry } from 'react-icons/fa';
 import { FaClipboardList, FaCogs, FaBolt } from "react-icons/fa";
+import { FaChartBar } from "react-icons/fa"; // Replace FaCogs
 import { TbTax } from "react-icons/tb";
+import { FaGift } from "react-icons/fa";
+
 import {
   Layout,
   Truck,
@@ -35,7 +38,13 @@ function Sidebar() {
             <i className="nav-icon dashboard-icon"></i>
             Dashboard
           </Link>
-
+        <Link
+            to="/categories"
+            className={`nav-item ${isActive("/categories") ? "active" : ""}`}
+          >
+            <FaPeopleCarry className="w-5 h-5 nav-icon" />
+            Categories
+          </Link>
           <Link
             to="/products"
             className={`nav-item ${isActive("/products") || location.pathname.includes("/products/") ? "active" : ""}`}
@@ -43,13 +52,7 @@ function Sidebar() {
             <i className="nav-icon products-icon"></i>
             Products
           </Link>
-          <Link
-            to="/categories"
-            className={`nav-item ${isActive("/categories") ? "active" : ""}`}
-          >
-            <FaPeopleCarry className="w-5 h-5 nav-icon" />
-            Categories
-          </Link>
+  
           <Link
             to="/flashsale"
             className={`nav-item ${isActive("/flashsale") || location.pathname.includes("/flashsale/") ? "active" : ""}`}
@@ -64,6 +67,14 @@ function Sidebar() {
   <Megaphone className="w-5 h-5 nav-icon" />
   <span>Announcement</span>
 </Link>
+<Link
+  to="/promopage"
+  className={`nav-item ${isActive("/promopage") ? "active" : ""}`}
+>
+  <FaGift className="w-5 h-5 nav-icon" />
+  <span>Promo Page</span>
+</Link>
+
 
           <Link
             to="/carousel"
@@ -108,13 +119,15 @@ function Sidebar() {
             <FaCogs className="w-5 h-5 nav-icon" />
             <span>Home Services</span>
           </Link>
-          <Link
-            to="/impression"
-            className={`nav-item ${isActive("/impression") || location.pathname.includes("/impression/") ? "active" : ""}`}
-          >
-            <FaCogs className="w-5 h-5 nav-icon" />
-            <span>Impression</span>
-          </Link>
+     <Link
+  to="/impression"
+  className={`nav-item ${
+    isActive("/impression") || location.pathname.includes("/impression/") ? "active" : ""
+  }`}
+>
+  <FaChartBar className="w-5 h-5 nav-icon" />
+  <span>Impression</span>
+</Link>
           <Link
             to="/footer"
             className={`nav-item ${isActive("/footer") || location.pathname.includes("/footer/") ? "active" : ""}`}

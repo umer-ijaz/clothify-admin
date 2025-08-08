@@ -29,62 +29,22 @@ export const OrderFilters = ({
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-4 md:flex-row md:items-center">
           {/* Status Filter */}
-          <div className="relative">
-            <label
-              htmlFor="status-filter"
-              className="block mb-1 text-sm font-medium text-gray-700"
-            >
-              Status
-            </label>
-            <div className="border border-gray-300 rounded-md">
-              <select
-                id="status-filter"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="block w-full px-3 py-2 pr-14 text-base border-gray-300 rounded-md appearance-none focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm bg-[url('data:image/svg+xml;utf8,<svg fill=\'%23667eea\' height=\'20\' viewBox=\'0 0 24 24\' width=\'20\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M7 10l5 5 5-5z\'/></svg>')] bg-no-repeat bg-[right_0.75rem_center]"
-              >
-                <option value="">All Statuses</option>
-                {uniqueStatuses.map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none top-6">
-                <Filter className="w-4 h-4 text-gray-400" />
-                <FaChevronDown className="w-3 h-3 ml-2 text-gray-500" />
-              </div>
-            </div>
-          </div>
+          <DropdownFilter
+            id="status-filter"
+            label="Status"
+            value={statusFilter}
+            setValue={setStatusFilter}
+            options={uniqueStatuses}
+          />
 
           {/* City Filter */}
-          <div className="relative">
-            <label
-              htmlFor="city-filter"
-              className="block mb-1 text-sm font-medium text-gray-700"
-            >
-              City
-            </label>
-            <div className="border border-gray-300 rounded-md">
-              <select
-                id="city-filter"
-                value={cityFilter}
-                onChange={(e) => setCityFilter(e.target.value)}
-                className="lock w-full px-3 py-2 pr-14 text-base border-gray-300 rounded-md appearance-none focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm bg-[url('data:image/svg+xml;utf8,<svg fill=\'%23667eea\' height=\'20\' viewBox=\'0 0 24 24\' width=\'20\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M7 10l5 5 5-5z\'/></svg>')] bg-no-repeat bg-[right_0.75rem_center]"
-              >
-                <option value="">All Cities</option>
-                {uniqueCities.map((city) => (
-                  <option key={city} value={city}>
-                    {city}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none top-6">
-                <Filter className="w-4 h-4 text-gray-400" />
-                <FaChevronDown className="w-3 h-3 ml-2 text-gray-500" />
-              </div>
-            </div>
-          </div>
+          <DropdownFilter
+            id="city-filter"
+            label="City"
+            value={cityFilter}
+            setValue={setCityFilter}
+            options={uniqueCities}
+          />
         </div>
 
         {/* Search */}
@@ -99,7 +59,7 @@ export const OrderFilters = ({
             <input
               type="text"
               id="search"
-              placeholder="Search by order ID, customer name, or email"
+              placeholder="Search by order ID, name, email, or promo code"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="block w-full py-2 pl-10 pr-3 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
@@ -113,3 +73,45 @@ export const OrderFilters = ({
     </div>
   );
 };
+
+const DropdownFilter = ({
+  id,
+  label,
+  value,
+  setValue,
+  options,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  setValue: (v: string) => void;
+  options: string[];
+}) => (
+  <div className="relative">
+    <label
+      htmlFor={id}
+      className="block mb-1 text-sm font-medium text-gray-700"
+    >
+      {label}
+    </label>
+    <div className="border border-gray-300 rounded-md">
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        className="block w-full px-3 py-2 pr-14 text-base border-gray-300 rounded-md appearance-none focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm bg-[url('data:image/svg+xml;utf8,<svg fill=\'%23667eea\' height=\'20\' viewBox=\'0 0 24 24\' width=\'20\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M7 10l5 5 5-5z\'/></svg>')] bg-no-repeat bg-[right_0.75rem_center]"
+      >
+        <option value="">All {label}s</option>
+        {options.map((opt) => (
+          <option key={opt} value={opt}>
+            {opt}
+          </option>
+        ))}
+      </select>
+      <div className="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none top-6">
+        <Filter className="w-4 h-4 text-gray-400" />
+        <FaChevronDown className="w-3 h-3 ml-2 text-gray-500" />
+      </div>
+    </div>
+  </div>
+);

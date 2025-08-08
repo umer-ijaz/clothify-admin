@@ -23,6 +23,8 @@ export interface Order {
     accessCodes?: string;
   };
   subtotal: number;
+  promoCode: string | null;
+  promoDiscount: number | 0;
   tax: number;
   deliveryFee: number;
   total: number;
@@ -40,5 +42,11 @@ export interface Order {
     expectedDelivery?: string;
   };
   deliveryMethod: string;
-  status: "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled" | "Ready to Pick Up";
+  status:
+    | "Pending"
+    | "Processing"
+    | "Shipped"
+    | "Delivered"
+    | "Cancelled"
+    | "Ready to Pick Up";
 }

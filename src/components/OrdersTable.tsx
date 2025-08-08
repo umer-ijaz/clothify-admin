@@ -24,50 +24,47 @@ export const OrdersTable = ({
   onViewOrder,
   onStatusChange,
 }: OrdersTableProps) => {
-  const { tax } = useTax() || { tax: 0 }; // Provide default value for tax
+  const { tax } = useTax() || { tax: 0 };
 
   return (
     <div className="mb-6 overflow-x-auto bg-white rounded-lg shadow">
       <table className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Invoice ID
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Order ID
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Customer
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Date
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Items
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Payment Method
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Total
-            </th>
-            <th className="w-auto px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Status
-            </th>
-            <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
-              Actions
-            </th>
+            {[
+              "Invoice ID",
+              "Order ID",
+              "Customer",
+              "Date",
+              "Items",
+              "Payment Method",
+              "Promo Code",
+              "Promo Discount",
+              "Total",
+              "Status",
+              "Actions",
+            ].map((heading) => (
+              <th
+                key={heading}
+                className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase whitespace-nowrap"
+              >
+                {heading}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
           {orders.length > 0 ? (
             orders.map((order) => {
-              // Calculate total with tax. Use the order subtotal if available, otherwise fall back to order.total
               const orderSubtotal = order.subtotal ?? 0;
               const deliveryFee = order.deliveryFee ?? 0;
+              const discount = order.promoDiscount ?? 0;
               const calculatedTax = (orderSubtotal * (tax || 0)) / 100;
-              const totalWithTax = orderSubtotal + calculatedTax + deliveryFee;
+              const totalWithTax =
+                orderSubtotal +
+                calculatedTax +
+                deliveryFee -
+                (orderSubtotal * discount) / 100;
 
               return (
                 <tr
@@ -106,10 +103,16 @@ export const OrdersTable = ({
                   <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
                     {order.paymentMethod || "N/A"}
                   </td>
+                  <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
+                    {order.promoCode ?? "—"}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
+                    {order.promoDiscount ? `${order.promoDiscount}%` : "—"}
+                  </td>
                   <td className="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
                     ${totalWithTax.toFixed(2)}
                   </td>
-                  <td className="w-auto px-6 py-4">
+                  <td className="px-6 py-4">
                     <OrderStatusBadge
                       status={order?.status as OrderStatus}
                       onStatusChange={(newStatus) =>
@@ -118,7 +121,7 @@ export const OrdersTable = ({
                           order.invoice.invoiceId,
                           order.id,
                           order.userId,
-                          newStatus,
+                          newStatus
                         )
                       }
                     />
@@ -138,7 +141,7 @@ export const OrdersTable = ({
           ) : (
             <tr>
               <td
-                colSpan={9}
+                colSpan={11}
                 className="px-6 py-8 text-sm text-center text-gray-500"
               >
                 <div className="flex flex-col items-center justify-center">

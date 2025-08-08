@@ -38,6 +38,7 @@ import DeliveryPriceManagement from "./pages/DeliveryPriceManagement";
 import Impression from "./pages/impression";
 import ExpressDeliveryManagement from "./pages/ExpressDeliveryManagement";
 import Announcement from "./pages/announcements"
+import PromoPage from "./pages/promoCodes";
 
 function App() {
   const { currentUser, loading } = useAuth();
@@ -73,6 +74,12 @@ function App() {
                           path="/"
                           element={
                             currentUser ? <Dashboard /> : <Navigate to="/login" />
+                          }
+                        />
+                        <Route
+                          path="/promopage"
+                          element={
+                            currentUser ? <PromoPage /> : <Navigate to="/login" />
                           }
                         />
                         <Route
