@@ -9,7 +9,7 @@ function ProductVariants({ formData, setFormData }) {
   // Change to objects to track per-variant sizes
   const [newSizes, setNewSizes] = useState({})
   const [newOutOfStockSizes, setNewOutOfStockSizes] = useState({})
-
+ 
   // Standard EU shoe sizes for dropdown
   const standardShoeSizes = [
     "35", "35.5", "36", "36.5", "37", "37.5", "38", "38.5", 
