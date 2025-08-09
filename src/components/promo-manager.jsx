@@ -36,7 +36,7 @@ import { cn } from "../../lib/utils"
 import { Plus, Trash2, Pencil, Save, X, Loader2, Search } from 'lucide-react'
 
 export default function PromoManager() {
-  const emptyRow = { code: "", supplierId: "", supplierName: "", discount: "", expiryDate: "" }
+  const emptyRow = { code: "", supplierId: "", supplierName: "", discount: "", expiryDate: "", noOfTimes: "" }
 
   const [rows, setRows] = React.useState([{ ...emptyRow }])
   const [items, setItems] = React.useState([])
@@ -76,7 +76,9 @@ export default function PromoManager() {
     r.supplierId.trim() &&
     r.supplierName.trim() &&
     !isNaN(Number(r.discount)) &&
-    r.expiryDate.trim()
+    r.expiryDate.trim() &&
+    !isNaN(Number(r.noOfTimes)) &&
+    r.noOfTimes.trim()
 
   const handleSaveAll = async () => {
     const toSave = rows.filter(validRow)
@@ -94,6 +96,7 @@ export default function PromoManager() {
             supplierName: r.supplierName.trim(),
             discount: parseFloat(r.discount),
             expiryDate: r.expiryDate.trim(),
+            noOfTimes: parseInt(r.noOfTimes, 10),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           })
@@ -129,6 +132,7 @@ export default function PromoManager() {
       supplierName: p.supplierName ?? "",
       discount: p.discount ?? "",
       expiryDate: p.expiryDate ?? "",
+      noOfTimes: p.noOfTimes ?? "",
     })
   }
 
@@ -137,7 +141,7 @@ export default function PromoManager() {
   const handleEditSave = async () => {
     if (!edit) return
     if (!validRow(editForm)) {
-      alert("All fields are required and discount must be a number.")
+      alert("All fields are required and must be valid.")
       return
     }
     try {
@@ -147,6 +151,7 @@ export default function PromoManager() {
         supplierName: editForm.supplierName.trim(),
         discount: parseFloat(editForm.discount),
         expiryDate: editForm.expiryDate.trim(),
+        noOfTimes: parseInt(editForm.noOfTimes, 10),
         updatedAt: serverTimestamp(),
       })
       alert("Promocode updated successfully.")
@@ -172,6 +177,7 @@ export default function PromoManager() {
 
   return (
     <div className="space-y-6">
+      {/* Add New Rows */}
       <Card>
         <CardHeader className="gap-2">
           <CardTitle>Promocodes</CardTitle>
@@ -185,7 +191,7 @@ export default function PromoManager() {
                 <div
                   key={`row-${i}`}
                   className={cn(
-                    "grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto] gap-3 items-end rounded-md p-3",
+                    "grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr_auto] gap-3 items-end rounded-md p-3",
                     complete ? "bg-muted/50" : "bg-transparent"
                   )}
                 >
@@ -230,6 +236,15 @@ export default function PromoManager() {
                       onChange={(e) => handleRowChange(i, "expiryDate", e.target.value)}
                     />
                   </div>
+                  <div className="space-y-2">
+                    <Label>No of Times</Label>
+                    <Input
+                      type="number"
+                      placeholder="e.g., 5"
+                      value={r.noOfTimes}
+                      onChange={(e) => handleRowChange(i, "noOfTimes", e.target.value)}
+                    />
+                  </div>
                   <div className="flex gap-2 md:justify-end">
                     <button
                       type="button"
@@ -266,6 +281,7 @@ export default function PromoManager() {
         </CardContent>
       </Card>
 
+      {/* Search */}
       <div className="flex items-center justify-between gap-3">
         <div className="relative w-full sm:max-w-xs">
           <Search className="absolute w-4 h-4 transform -translate-y-1/2 left-2 top-1/2 text-muted-foreground" />
@@ -281,6 +297,7 @@ export default function PromoManager() {
 
       <Separator />
 
+      {/* Table */}
       <Card>
         <CardHeader>
           <CardTitle>All Promocodes</CardTitle>
@@ -302,13 +319,14 @@ export default function PromoManager() {
                 <TableHead>Supplier Name</TableHead>
                 <TableHead>Discount %</TableHead>
                 <TableHead>Expiry Date</TableHead>
+                <TableHead>No of Times</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6}>
+                  <TableCell colSpan={7}>
                     <div className="flex items-center gap-2">
                       <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Loading data...</span>
@@ -323,6 +341,7 @@ export default function PromoManager() {
                     <TableCell>{p.supplierName}</TableCell>
                     <TableCell>{p.discount ?? "-"}</TableCell>
                     <TableCell>{p.expiryDate ?? "-"}</TableCell>
+                    <TableCell>{p.noOfTimes ?? "-"}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
                         <button
@@ -351,6 +370,7 @@ export default function PromoManager() {
         </CardContent>
       </Card>
 
+      {/* Edit Dialog */}
       <Dialog open={!!edit} onOpenChange={(o) => (!o ? closeEdit() : null)}>
         <DialogContent>
           <DialogHeader>
@@ -367,6 +387,8 @@ export default function PromoManager() {
             <Input type="number" value={editForm.discount} onChange={(e) => setEditForm((s) => ({ ...s, discount: e.target.value }))} />
             <Label>Expiry Date</Label>
             <Input type="date" value={editForm.expiryDate} onChange={(e) => setEditForm((s) => ({ ...s, expiryDate: e.target.value }))} />
+            <Label>No of Times</Label>
+            <Input type="number" value={editForm.noOfTimes} onChange={(e) => setEditForm((s) => ({ ...s, noOfTimes: e.target.value }))} />
           </div>
           <DialogFooter className="gap-2">
             <button onClick={closeEdit} className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">
@@ -381,6 +403,7 @@ export default function PromoManager() {
         </DialogContent>
       </Dialog>
 
+      {/* Delete Dialog */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => (!o ? setDeleteTarget(null) : null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
