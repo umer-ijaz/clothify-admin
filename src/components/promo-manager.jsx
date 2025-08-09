@@ -77,8 +77,7 @@ export default function PromoManager() {
     r.supplierName.trim() &&
     !isNaN(Number(r.discount)) &&
     r.expiryDate.trim() &&
-    !isNaN(Number(r.noOfTimes)) &&
-    r.noOfTimes.trim()
+    (r.noOfTimes.toString().toLowerCase() === "infinity" || (!isNaN(Number(r.noOfTimes)) && r.noOfTimes.trim()))
 
   const handleSaveAll = async () => {
     const toSave = rows.filter(validRow)
@@ -96,7 +95,7 @@ export default function PromoManager() {
             supplierName: r.supplierName.trim(),
             discount: parseFloat(r.discount),
             expiryDate: r.expiryDate.trim(),
-            noOfTimes: parseInt(r.noOfTimes, 10),
+            noOfTimes: r.noOfTimes.toString().toLowerCase() === "infinity" ? "Infinity" : parseInt(r.noOfTimes, 10),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           })
@@ -151,7 +150,7 @@ export default function PromoManager() {
         supplierName: editForm.supplierName.trim(),
         discount: parseFloat(editForm.discount),
         expiryDate: editForm.expiryDate.trim(),
-        noOfTimes: parseInt(editForm.noOfTimes, 10),
+        noOfTimes: editForm.noOfTimes.toString().toLowerCase() === "infinity" ? "Infinity" : parseInt(editForm.noOfTimes, 10),
         updatedAt: serverTimestamp(),
       })
       alert("Promocode updated successfully.")
@@ -191,7 +190,7 @@ export default function PromoManager() {
                 <div
                   key={`row-${i}`}
                   className={cn(
-                    "grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr_auto] gap-3 items-end rounded-md p-3",
+                    "grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr_1fr] gap-3 items-end rounded-md p-3 items-center",
                     complete ? "bg-muted/50" : "bg-transparent"
                   )}
                 >
@@ -236,14 +235,21 @@ export default function PromoManager() {
                       onChange={(e) => handleRowChange(i, "expiryDate", e.target.value)}
                     />
                   </div>
-                  <div className="space-y-2">
+                  <div className="py-1 space-y-2">
                     <Label>No of Times</Label>
                     <Input
-                      type="number"
-                      placeholder="e.g., 5"
+                      list="noOfTimesOptions"
+                      placeholder="e.g., 5 or Infinity"
                       value={r.noOfTimes}
                       onChange={(e) => handleRowChange(i, "noOfTimes", e.target.value)}
                     />
+                    <datalist id="noOfTimesOptions">
+                      <option value="1" />
+                      <option value="5" />
+                      <option value="10" />
+                      <option value="20" />
+                      <option value="Infinity" />
+                    </datalist>
                   </div>
                   <div className="flex gap-2 md:justify-end">
                     <button
@@ -376,7 +382,7 @@ export default function PromoManager() {
           <DialogHeader>
             <DialogTitle>Edit Promocode</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-4 py-2">
+          <div className="grid gap-4 py-2 ">
             <Label>Promo Code</Label>
             <Input value={editForm.code} onChange={(e) => setEditForm((s) => ({ ...s, code: e.target.value }))} />
             <Label>Supplier ID</Label>
@@ -388,7 +394,19 @@ export default function PromoManager() {
             <Label>Expiry Date</Label>
             <Input type="date" value={editForm.expiryDate} onChange={(e) => setEditForm((s) => ({ ...s, expiryDate: e.target.value }))} />
             <Label>No of Times</Label>
-            <Input type="number" value={editForm.noOfTimes} onChange={(e) => setEditForm((s) => ({ ...s, noOfTimes: e.target.value }))} />
+            <Input
+              list="noOfTimesOptionsEdit"
+              placeholder="e.g., 5 or Infinity"
+              value={editForm.noOfTimes}
+              onChange={(e) => setEditForm((s) => ({ ...s, noOfTimes: e.target.value }))}
+            />
+            <datalist id="noOfTimesOptionsEdit">
+              <option value="1" />
+              <option value="5" />
+              <option value="10" />
+              <option value="20" />
+              <option value="Infinity" />
+            </datalist>
           </div>
           <DialogFooter className="gap-2">
             <button onClick={closeEdit} className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">
