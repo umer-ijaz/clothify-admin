@@ -43,6 +43,56 @@ export const fetchAllOrders = async (): Promise<Order[]> => {
   }
 };
 
+// Add a paginated version for better performance with large datasets
+export const fetchOrdersPaginated = async (
+  pageSize: number = 50,
+  lastVisible?: any
+): Promise<{ orders: Order[]; lastVisible: any; hasMore: boolean }> => {
+  try {
+    let ordersQuery = query(
+      collectionGroup(db, "orders"),
+      orderBy("createdAt", "desc"),
+      fslimit(pageSize)
+    );
+
+    if (lastVisible) {
+      ordersQuery = query(
+        collectionGroup(db, "orders"),
+        orderBy("createdAt", "desc"),
+        startAfter(lastVisible),
+        fslimit(pageSize)
+      );
+    }
+
+    const ordersSnapshot = await getDocs(ordersQuery);
+    const orders: Order[] = [];
+
+    ordersSnapshot.forEach((orderDoc) => {
+      const userId = orderDoc.ref.parent.parent?.id;
+      
+      const orderData = {
+        id: orderDoc.id,
+        userId: userId || "unknown",
+        ...orderDoc.data(),
+      } as Order;
+
+      orders.push(orderData);
+    });
+
+    const newLastVisible = ordersSnapshot.docs[ordersSnapshot.docs.length - 1];
+    const hasMore = ordersSnapshot.docs.length === pageSize;
+
+    return {
+      orders,
+      lastVisible: newLastVisible,
+      hasMore
+    };
+  } catch (error) {
+    console.error("Error in fetchOrdersPaginated:", error);
+    throw error;
+  }
+};
+
 export const fetchOrdersById = async (
   userId?: string,
   orderId?: string
@@ -77,34 +127,15 @@ export const fetchOrdersById = async (
         } as Order);
       });
     } else {
-      // Fetch all orders for all users
-      const usersSnap = await getDocs(collection(db, "users"));
-
-      for (const userDoc of usersSnap.docs) {
-        const uid = userDoc.id;
-        console.log("Fetching orders for user:", uid);
-
-        try {
-          const ordersRef = collection(db, `users/${uid}/orders`);
-          const ordersSnap = await getDocs(ordersRef);
-
-          ordersSnap.forEach((orderDoc) => {
-            orders.push({
-              id: orderDoc.id,
-              userId: uid,
-              ...orderDoc.data(),
-            } as Order);
-          });
-        } catch (userError) {
-          console.error(`Error fetching orders for user ${uid}:`, userError);
-        }
-      }
+      // OPTIMIZED: Use collection group instead of N+1 queries
+      console.warn("fetchOrdersById called without userId - use fetchAllOrders() instead for better performance");
+      return await fetchAllOrders();
     }
 
     console.log("Total orders fetched:", orders.length);
     return orders;
   } catch (error) {
-    console.error("Error in fetchOrders:", error);
+    console.error("Error in fetchOrdersById:", error);
     throw error;
   }
 };

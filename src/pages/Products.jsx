@@ -11,7 +11,8 @@ const Products = () => {
     const [modalOpen, setModalOpen] = useState(false);
 
     const fetchProducts = async () => {
-        const querySnapshot = await getDocs(collection(db, "products"));
+        // Use the correct v_products collection instead of old products collection
+        const querySnapshot = await getDocs(collection(db, "v_products"));
         setProducts(querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
     };
 
@@ -31,7 +32,8 @@ const Products = () => {
 
     const handleDelete = async (id) => {
         if (window.confirm("Are you sure you want to delete this product?")) {
-            await deleteDoc(doc(db, "products", id));
+            // Use the correct v_products collection
+            await deleteDoc(doc(db, "v_products", id));
             fetchProducts();
         }
     };

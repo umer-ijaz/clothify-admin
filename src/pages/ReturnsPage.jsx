@@ -56,23 +56,53 @@ function ReturnsPage() {
     setError(null)
     try {
       const data = await getReturnRequests()
-      const returnsWithOrders = await Promise.all(
-        data.map(async (ret) => {
+      
+      // OPTIMIZED: Batch fetch orders instead of N+1 queries
+      // Group returns by userId to minimize queries
+      const ordersByUser = new Map()
+      
+      // Collect unique userId-orderId pairs
+      const orderRequests = data.map(ret => ({
+        userId: ret.userId,
+        orderId: ret.orderId,
+        returnId: ret.id
+      }))
+      
+      // Group by userId to batch fetch orders per user
+      for (const request of orderRequests) {
+        if (!ordersByUser.has(request.userId)) {
+          ordersByUser.set(request.userId, new Set())
+        }
+        ordersByUser.get(request.userId).add(request.orderId)
+      }
+      
+      // Fetch orders in batches by user (still more efficient than individual calls)
+      const orderDetailsMap = new Map()
+      
+      await Promise.all(
+        Array.from(ordersByUser.entries()).map(async ([userId, orderIds]) => {
           try {
-            const orderData = await fetchOrdersById(ret.userId, ret.orderId)
-            return {
-              ...ret,
-              orderDetails: orderData[0] || null, // First (and only) match
-            }
+            // Fetch all orders for this user at once
+            const userOrders = await fetchOrdersById(userId)
+            
+            // Map the relevant orders
+            userOrders.forEach(order => {
+              if (orderIds.has(order.id)) {
+                orderDetailsMap.set(`${userId}-${order.id}`, order)
+              }
+            })
           } catch (err) {
-            console.error(`Failed to fetch order for return ${ret.id}`, err)
-            return {
-              ...ret,
-              orderDetails: null,
-            }
+            console.error(`Failed to fetch orders for user ${userId}`, err)
           }
         })
       )
+      
+      // Now combine returns with their order details
+      const returnsWithOrders = data.map(ret => ({
+        ...ret,
+        orderDetails: orderDetailsMap.get(`${ret.userId}-${ret.orderId}`) || null,
+      }))
+      
       returnsWithOrders.sort((a, b) => {
         const dateA = new Date(a.createdAt).getTime();
         const dateB = new Date(b.createdAt).getTime();

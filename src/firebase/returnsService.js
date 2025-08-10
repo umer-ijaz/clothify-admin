@@ -361,13 +361,33 @@ export const getOrderDetails = async (userId, orderId) => {
 
 export const getItemDetails = async (itemId) => {
   try {
-    const itemDocRef = doc(db, "items", itemId)
-    const itemDoc = await getDoc(itemDocRef)
+    // First try v_products, then v_flashSaleItems (similar to productService pattern)
+    let itemDocRef = doc(db, "v_products", itemId)
+    let itemDoc = await getDoc(itemDocRef)
+    
     if (itemDoc.exists()) {
-      return itemDoc.data()
-    } else {
-      throw new Error("Item not found")
+      return {
+        id: itemDoc.id,
+        source: "v_products",
+        ...itemDoc.data()
+      }
     }
+    
+    // If not found in v_products, try v_flashSaleItems
+    itemDocRef = doc(db, "v_flashSaleItems", itemId)
+    itemDoc = await getDoc(itemDocRef)
+    
+    if (itemDoc.exists()) {
+      return {
+        id: itemDoc.id,
+        source: "v_flashSaleItems", 
+        ...itemDoc.data()
+      }
+    }
+    
+    // If still not found, warn and return null
+    console.warn(`Item details not found for ID ${itemId} in v_products or v_flashSaleItems.`)
+    return null
   } catch (error) {
     console.error(`Error fetching item details for ${itemId}:`, error)
     return null
