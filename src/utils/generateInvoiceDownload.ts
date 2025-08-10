@@ -230,7 +230,12 @@ export async function generateInvoicePDF(orderData: any) {
     doc.text("Zwischensumme:", labelX, lineY, { align: "right" });
     doc.text("Steuer (19)%:", labelX, (lineY += 6), { align: "right" });
     doc.text("Versand:", labelX, (lineY += 6), { align: "right" });
-
+    doc.text(
+      `PromoDiscount (${orderData.promoDiscount || 0})%`,
+      labelX,
+      (lineY += 6),
+      { align: "right" }
+    );
     doc.setFont("helvetica", "bold").setTextColor(60, 60, 60);
     lineY = currentY + 10;
     doc.text(`€${orderData.subtotal.toFixed(2)}`, valueX, lineY, {
@@ -240,6 +245,9 @@ export async function generateInvoicePDF(orderData: any) {
       align: "right",
     });
     doc.text(`€${orderData.deliveryFee.toFixed(2)}`, valueX, (lineY += 6), {
+      align: "right",
+    });
+    doc.text(`€${orderData.promoCost || 0}`, valueX, (lineY += 6), {
       align: "right",
     });
 
