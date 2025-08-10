@@ -11,6 +11,8 @@ type OrderDetailsModalProps = {
   isOpen: boolean;
   onClose: () => void;
   onStatusChange: (
+    email: string,
+    invoiceId: string,
     orderId: string,
     userId: string,
     newStatus: OrderStatus
@@ -37,7 +39,13 @@ export const OrderDetailsModal = ({
       alert("Cannot update status: Order has been cancelled");
       return;
     }
-    onStatusChange(order.id, order.userId, order.status as OrderStatus);
+    onStatusChange(
+      order.customerInfo?.email,
+      order.invoice.invoiceId,
+      order.id,
+      order.userId,
+      order.status as OrderStatus
+    );
     onClose();
   };
 

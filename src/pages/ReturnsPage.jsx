@@ -20,7 +20,7 @@ import { ItemsPerPageSelector } from "../components/ItemPerPageSelector"
 import { ReturnDetailsModal } from "../components/ReturnDetailsModal"
 import { RejectionModal } from "../components/RejectionModal" // New component
 import { InspectionStatusSelector } from "../components/InspectionStatusSelector" // New component
-import { ThumbsUp, ThumbsDown, Eye, MessageSquare, RefreshCw, Filter, X, CornerDownLeft, Package, Loader2, AlertTriangle, CheckCircle, Settings } from "lucide-react"
+import { ThumbsUp, ThumbsDown, Eye, MessageSquare, RefreshCw, Filter, X, CornerDownLeft, Package, Loader2, AlertTriangle, CheckCircle, Settings, Download } from "lucide-react"
 import { Input } from "../../components/ui/input"
 import { Button } from "../../components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select"
@@ -29,6 +29,7 @@ import { Textarea } from "../../components/ui/textarea"
 import {fetchOrdersById} from "../firebase/firebaseOrder";
 import emailjs from "@emailjs/browser";
 import generateCreditNotePDF from "../utils/generateCreditNotespdf"
+import { exportToExcel } from "../utils/exportToExcel"
 
 const STATUS_OPTIONS = ["Pending", "Approved", "Received", "Completed", "Disapproved", "Rejected"]
 
@@ -372,6 +373,26 @@ function ReturnsPage() {
     }
   }
 
+  const handleExport = async () => {
+    const rows = filteredReturns.map((r) => ({
+      "Return ID": r.id,
+      Requested: r.requestedAt ? formatDate(r.requestedAt) : "N/A",
+      "Item Name": r.itemName,
+      Qty: r.itemQuantity,
+      Reason: r.reason || "",
+      "Order ID": `OID-${removeInvPrefix(r.orderDetails?.invoice?.invoiceId || '')}${base62ToLastFour(r.orderId)}`,
+      "User ID": r.userId,
+      Status: r.status,
+      "Inspection Status": r.inspectionStatus || "",
+      Email: r.orderDetails?.customerInfo?.email || "",
+      Refund: r.refundAmount || 0,
+    }))
+  await exportToExcel(rows, `returns_${new Date().toISOString().slice(0,10)}`, {
+      sheetName: 'Returns',
+      columnWidths: [24, 18, 28, 8, 30, 28, 28, 14, 22, 28, 10]
+    })
+  }
+
   const closeModal = () => {
     setIsModalOpen(false)
     setSelectedReturn(null)
@@ -508,10 +529,15 @@ const sendInspectionStatusEmail = (newStatus, orderId, email, name = "Danielsbel
           <CornerDownLeft className="w-6 h-6 mr-3 text-orange-600" />
           Return Requests
         </h1>
-        <Button variant="outline" size="sm" onClick={fetchReturns} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={handleExport}>
+            <Download className="h-4 w-4 mr-2" /> Export Excel
+          </Button>
+          <Button variant="outline" size="sm" onClick={fetchReturns} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}

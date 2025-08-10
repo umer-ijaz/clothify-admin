@@ -18,7 +18,9 @@ import { ItemsPerPageSelector } from "../components/ItemPerPageSelector";
 import { Pagination } from "../components/Pagination";
 import { OrderDetailsModal } from "../components/OrderDetailModal";
 import { ErrorState } from "../components/ErrorState";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, Download } from "lucide-react";
+import { Button } from "../../components/ui/button";
+import { exportToExcel } from "../utils/exportToExcel";
 
 const OrdersPage = () => {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -200,6 +202,33 @@ const OrdersPage = () => {
     setCurrentPage(1);
   }, [statusFilter, cityFilter, searchTerm, itemsPerPage]);
 
+  // Export filtered orders to Excel
+  const handleExport = () => {
+    const rows = filteredOrders.map((order) => ({
+      "Invoice ID": order.invoice.invoiceId,
+      "Order ID": order.id,
+      Date: new Date(order.createdAt).toLocaleString(),
+      Name: order.customerInfo.name,
+      Email: order.customerInfo.email,
+      City: order.customerInfo.city,
+      Subtotal: order.subtotal,
+      Tax: order.tax,
+      "Delivery Fee": order.deliveryFee,
+      Discount: order.promoDiscount || 0,
+      Total: order.total,
+      Status: order.status as any,
+      "Payment Method": order.paymentMethod,
+      "Delivery Method": order.deliveryMethod,
+      Items: order.items
+        .map((it) => `${it.name} x${it.quantity} @ ${it.price}`)
+        .join("; "),
+    }));
+    exportToExcel(rows, `orders_${new Date().toISOString().slice(0,10)}`, {
+      sheetName: "Orders",
+      columnWidths: [18, 24, 20, 18, 26, 14, 12, 10, 12, 10, 12, 12, 16, 40],
+    });
+  };
+
   // View order details
   const handleViewOrder = (order: Order) => {
     setSelectedOrder(order);
@@ -223,9 +252,14 @@ const OrdersPage = () => {
 
   return (
     <div className="max-w-5xl mx-auto">
-      <div className="flex items-center">
-        <ShoppingCart className="w-6 h-6 mt-10 mb-10 mr-2 text-blue-600" />
-        <h1 className="text-2xl font-bold tracking-tight">Order Management</h1>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center">
+          <ShoppingCart className="w-6 h-6 mt-10 mb-10 mr-2 text-blue-600" />
+          <h1 className="text-2xl font-bold tracking-tight">Order Management</h1>
+        </div>
+        <Button onClick={handleExport} variant="outline" className="mt-6">
+          <Download className="w-4 h-4 mr-2" /> Export Excel
+        </Button>
       </div>
       {/* Filters */}
       <OrderFilters

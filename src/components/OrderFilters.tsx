@@ -59,7 +59,7 @@ export const OrderFilters = ({
             <input
               type="text"
               id="search"
-              placeholder="Search by order ID, name, email, or promo code"
+              placeholder="Search by OID (e.g., OID-0800395976), invoice ID, name, email, or promo code"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="block w-full py-2 pl-10 pr-3 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"

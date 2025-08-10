@@ -48,5 +48,7 @@ export interface Order {
     | "Shipped"
     | "Delivered"
     | "Cancelled"
+    | "Picked up"
+    | "Ready to Pick Up"
     | "Ready to Pick Up";
 }

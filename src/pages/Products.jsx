@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { collection, getDocs, deleteDoc, doc } from "firebase/firestore";
 import { db } from "../../firebase";
 import ProductModal from "../components/ProductModal";
-import { Trash2, Edit } from "lucide-react";
+import { Trash2, Edit, Download } from "lucide-react";
+import { exportToExcel } from "../utils/exportToExcel";
 
 const Products = () => {
     const [products, setProducts] = useState([]);
@@ -35,12 +36,36 @@ const Products = () => {
         }
     };
 
+    const handleExport = async () => {
+        const rows = products.map((p) => ({
+            ID: p.id,
+            Name: p.name,
+            Category: p.category,
+            "Current Price": p.currentPrice,
+            "Original Price": p.originalPrice,
+            Discount: p.discount,
+            Stock: p.stock,
+            Rating: p.rating,
+          }))
+    await exportToExcel(rows, `products_${new Date().toISOString().slice(0,10)}`, {
+            sheetName: 'Products',
+            columnWidths: [28, 30, 22, 16, 16, 10, 10, 10]
+        })
+    }
+
     return (
         <div className="p-6">
-            <h1 className="text-3xl font-bold mb-6 text-gray-800">Products</h1>
-            <button className="bg-blue-600 text-white px-4 py-2 rounded-lg shadow-md hover:bg-blue-700 transition" onClick={() => handleOpenModal()}>
-                + Add Product
-            </button>
+            <div className="flex items-center justify-between mb-6">
+                <h1 className="text-3xl font-bold text-gray-800">Products</h1>
+                <div className="flex gap-2">
+                    <button className="bg-gray-100 text-gray-800 px-4 py-2 rounded-lg shadow hover:bg-gray-200 transition flex items-center" onClick={handleExport}>
+                        <Download size={16} className="mr-2"/> Export Excel
+                    </button>
+                    <button className="bg-blue-600 text-white px-4 py-2 rounded-lg shadow-md hover:bg-blue-700 transition" onClick={() => handleOpenModal()}>
+                        + Add Product
+                    </button>
+                </div>
+            </div>
 
             <div className="mt-6 overflow-x-auto rounded-lg shadow-lg">
                 <table className="w-full bg-white shadow-md rounded-lg overflow-hidden">

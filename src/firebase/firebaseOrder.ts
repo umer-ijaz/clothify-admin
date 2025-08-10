@@ -1,5 +1,5 @@
 import { auth, db } from "./config";
-import { collection, getDocs, query, doc, updateDoc, setDoc, getDoc } from "firebase/firestore";
+import { collection, collectionGroup, getDocs, query, doc, updateDoc, setDoc, getDoc, where, orderBy, limit as fslimit, startAfter, getCountFromServer, QueryConstraint } from "firebase/firestore";
 import type { Order } from "../types/order";
 import { processStockDeductionForOrder } from "./productService"; // Or inventoryService.js
 
@@ -13,30 +13,27 @@ export const createUserDocIfNotExists = async () => {
 
 export const fetchAllOrders = async (): Promise<Order[]> => {
   try {
-    const usersSnapshot = await getDocs(collection(db, "users"));
+    // Use collectionGroup to query all orders across all users in a single query
+    const ordersQuery = query(
+      collectionGroup(db, "orders"),
+      orderBy("createdAt", "desc")
+    );
+    
+    const ordersSnapshot = await getDocs(ordersQuery);
     const allOrders: Order[] = [];
 
-    for (const userDoc of usersSnapshot.docs) {
-      const userId = userDoc.id;
-      console.log("Fetching orders for user:", userId);
+    ordersSnapshot.forEach((orderDoc) => {
+      // Extract userId from the document path: users/{userId}/orders/{orderId}
+      const userId = orderDoc.ref.parent.parent?.id;
+      
+      const orderData = {
+        id: orderDoc.id,
+        userId: userId || "unknown",
+        ...orderDoc.data(),
+      } as Order;
 
-      try {
-        const ordersRef = collection(db, `users/${userId}/orders`);
-        const ordersSnapshot = await getDocs(ordersRef);
-
-        ordersSnapshot.forEach((orderDoc) => {
-          const orderData = {
-            id: orderDoc.id,
-            userId: userId,
-            ...orderDoc.data(),
-          } as Order;
-
-          allOrders.push(orderData);
-        });
-      } catch (userError) {
-        console.error(`Error fetching orders for user ${userId}:`, userError);
-      }
-    }
+      allOrders.push(orderData);
+    });
 
     console.log("Total orders fetched:", allOrders.length);
     return allOrders;
@@ -147,3 +144,47 @@ export const updateOrderStatus = async (
     throw error;
   }
 };
+
+// New: Paginated Orders via collection group
+export type OrdersPageParams = {
+  pageSize: number
+  cursor?: any // Firestore DocumentSnapshot
+  statusFilter?: string
+  cityFilter?: string
+}
+
+export const fetchOrdersPage = async ({ pageSize, cursor, statusFilter, cityFilter }: OrdersPageParams): Promise<{ orders: Order[]; lastDoc: any | null; }> => {
+  try {
+    const constraints: QueryConstraint[] = []
+    // Filters
+    if (statusFilter) constraints.push(where('status', '==', statusFilter))
+    if (cityFilter) constraints.push(where('customerInfo.city', '==', cityFilter))
+    // Order by createdAt desc
+    constraints.push(orderBy('createdAt', 'desc'))
+    constraints.push(fslimit(pageSize))
+    if (cursor) constraints.push(startAfter(cursor))
+
+    const q = query(collectionGroup(db, 'orders'), ...constraints)
+    const snap = await getDocs(q)
+    const orders: Order[] = snap.docs.map(d => ({ id: d.id, userId: d.ref.parent.parent?.id || '', ...(d.data() as any) }))
+    const lastDoc = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null
+    return { orders, lastDoc }
+  } catch (error) {
+    console.error('Error fetching orders page:', error)
+    throw error
+  }
+}
+
+export const getOrdersCount = async ({ statusFilter, cityFilter }: { statusFilter?: string; cityFilter?: string }): Promise<number> => {
+  try {
+    const constraints: QueryConstraint[] = []
+    if (statusFilter) constraints.push(where('status', '==', statusFilter))
+    if (cityFilter) constraints.push(where('customerInfo.city', '==', cityFilter))
+    const q = query(collectionGroup(db, 'orders'), ...constraints)
+    const countSnap = await getCountFromServer(q)
+    return countSnap.data().count
+  } catch (error) {
+    console.error('Error getting orders count:', error)
+    return 0
+  }
+}

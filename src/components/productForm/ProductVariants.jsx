@@ -27,13 +27,7 @@ function ProductVariants({ formData, setFormData }) {
   
   // Check if current category is clothing (add more clothing categories as needed)
   const isClothingCategory = [
-    "clothing","Men", "Women", "men", "women",  "kleidung",  "t-shirts", "pants", "hosen", 
-    "dresses", "kleider", "jackets", "jacken", "sweaters", "pullover",
-    "hoodies", "kapuzenpullover", "tops", "oberteile", "jeans", "skirts", "röcke", 
-    "blouses", "blusen", "coats", "mäntel", "blazers", "sakko", "cardigans", 
-    "strickjacken", "knitwear", "strickwaren", "sportswear", "sportbekleidung",
-    "underwear", "unterwäsche", "swimwear", "bademode", "formal", "formell",
-    "casual", "freizeitkleidung", "business", "geschäftskleidung"
+   "sakko"
   ].includes(formData.category?.toLowerCase())
 
   // Get appropriate size options based on category
