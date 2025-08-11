@@ -212,7 +212,7 @@ function ProductBasicInfo({ formData, productId, categories, availableSubcategor
 
           <div>
             <label htmlFor="discount" className="block mb-1 text-sm font-medium text-gray-700">
-              Discount ($)
+              Discount (%)
             </label>
             <input
               type="number"
@@ -221,11 +221,12 @@ function ProductBasicInfo({ formData, productId, categories, availableSubcategor
               value={formData.discount || ""}
               onChange={handleInputChange}
               min="0"
+              max="100"
               step="0.01"
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
             <p className="mt-1 text-xs text-gray-500">
-              Auto-calculates when Original/Current price changes, or enter manually
+              Auto-calculates when Original/Current price changes, or enter manually (0-100%)
             </p>
           </div>
         </div>

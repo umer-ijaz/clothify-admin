@@ -403,7 +403,7 @@ function ReturnsPage() {
     }
   }
 
-  const handleExport = async () => {
+  const handleExport = () => {
     const rows = filteredReturns.map((r) => ({
       "Return ID": r.id,
       Requested: r.requestedAt ? formatDate(r.requestedAt) : "N/A",
@@ -417,7 +417,7 @@ function ReturnsPage() {
       Email: r.orderDetails?.customerInfo?.email || "",
       Refund: r.refundAmount || 0,
     }))
-  await exportToExcel(rows, `returns_${new Date().toISOString().slice(0,10)}`, {
+    exportToExcel(rows, `returns_${new Date().toISOString().slice(0,10)}`, {
       sheetName: 'Returns',
       columnWidths: [24, 18, 28, 8, 30, 28, 28, 14, 22, 28, 10]
     })

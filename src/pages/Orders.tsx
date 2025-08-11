@@ -205,28 +205,45 @@ const OrdersPage = () => {
 
   // Export filtered orders to Excel
   const handleExport = () => {
-    const rows = filteredOrders.map((order) => ({
-      "Invoice ID": order.invoice.invoiceId,
-      "Order ID": order.id,
-      Date: new Date(order.createdAt).toLocaleString(),
-      Name: order.customerInfo.name,
-      Email: order.customerInfo.email,
-      City: order.customerInfo.city,
-      Subtotal: order.subtotal,
-      Tax: order.tax,
-      "Delivery Fee": order.deliveryFee,
-      Discount: order.promoDiscount || 0,
-      Total: order.total,
-      Status: order.status as any,
-      "Payment Method": order.paymentMethod,
-      "Delivery Method": order.deliveryMethod,
-      Items: order.items
-        .map((it) => `${it.name} x${it.quantity} @ ${it.price}`)
-        .join("; "),
-    }));
+    const rows = filteredOrders.map((order) => {
+      // Create a proper display Order ID
+      const displayOrderId = order.invoice?.invoiceId 
+        ? `OID-${removeInvPrefix(order.invoice.invoiceId)}${base62ToLastFour(order.id)}`
+        : `ORD-${order.id.slice(-8).toUpperCase()}`;
+
+      // For now, we'll assume all items are regular products since the Order type doesn't distinguish
+      // You can update this later when you have flash sale item identification
+      const sourceType = "Regular Products"; // Default for now
+      
+      const itemsText = order.items
+        .map((item) => `📦 ${item.name} x${item.quantity} @ ${item.price}`)
+        .join("; ");
+
+      return {
+        "Invoice ID": order.invoice?.invoiceId || "N/A",
+        "Order ID": displayOrderId,
+        "Source Type": sourceType,
+        Date: new Date(order.createdAt).toLocaleString(),
+        Name: order.customerInfo?.name || "N/A",
+        Email: order.customerInfo?.email || "N/A",
+        Phone: order.customerInfo?.phone || "N/A", 
+        City: order.customerInfo?.city || "N/A",
+        Subtotal: order.subtotal || 0,
+        Tax: order.tax || 0,
+        "Delivery Fee": order.deliveryFee || 0,
+        "Promo Code": order.promoCode || "None",
+        Discount: order.promoDiscount || 0,
+        Total: order.total || 0,
+        Status: order.status as string,
+        "Payment Method": order.paymentMethod || "N/A",
+        "Delivery Method": order.deliveryMethod || "N/A",
+        Items: itemsText,
+      };
+    });
+    
     exportToExcel(rows, `orders_${new Date().toISOString().slice(0,10)}`, {
       sheetName: "Orders",
-      columnWidths: [18, 24, 20, 18, 26, 14, 12, 10, 12, 10, 12, 12, 16, 40],
+      columnWidths: [15, 20, 25, 20, 18, 26, 15, 14, 12, 10, 12, 15, 10, 12, 12, 16, 16, 50],
     });
   };
 

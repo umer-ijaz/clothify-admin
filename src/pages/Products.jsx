@@ -38,7 +38,7 @@ const Products = () => {
         }
     };
 
-    const handleExport = async () => {
+    const handleExport = () => {
         const rows = products.map((p) => ({
             ID: p.id,
             Name: p.name,
@@ -49,7 +49,7 @@ const Products = () => {
             Stock: p.stock,
             Rating: p.rating,
           }))
-    await exportToExcel(rows, `products_${new Date().toISOString().slice(0,10)}`, {
+        exportToExcel(rows, `products_${new Date().toISOString().slice(0,10)}`, {
             sheetName: 'Products',
             columnWidths: [28, 30, 22, 16, 16, 10, 10, 10]
         })

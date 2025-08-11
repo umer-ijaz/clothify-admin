@@ -208,20 +208,20 @@ function FlashsaleForm() {
         
         // Calculate prices based on which field was changed
         if (name === "originalPrice" || name === "currentPrice") {
-          // If original or current price changed, calculate discount
+          // If original or current price changed, calculate discount as percentage
           if (updated.originalPrice && updated.currentPrice && updated.originalPrice > updated.currentPrice) {
-            updated.discount = Number((updated.originalPrice - updated.currentPrice).toFixed(2))
+            updated.discount = Number((((updated.originalPrice - updated.currentPrice) / updated.originalPrice) * 100).toFixed(2))
           } else {
             updated.discount = 0
           }
         } else if (name === "discount") {
           // If discount changed, calculate current price from original price
-          if (updated.originalPrice && numericValue >= 0) {
-            updated.currentPrice = Number((updated.originalPrice - numericValue).toFixed(2))
+          if (updated.originalPrice && numericValue >= 0 && numericValue <= 100) {
+            updated.currentPrice = Number((updated.originalPrice * (1 - numericValue / 100)).toFixed(2))
             // Ensure current price doesn't go below 0
             if (updated.currentPrice < 0) {
               updated.currentPrice = 0
-              updated.discount = updated.originalPrice
+              updated.discount = 100
             }
           }
         }
