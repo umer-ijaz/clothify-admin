@@ -435,6 +435,7 @@ if (Array.isArray(variant.subImageFiles) && variant.subImageFiles.length > 0) {
           availableSubcategories={availableSubcategories}
           handleInputChange={handleInputChange}
           isEditMode={isEditMode}
+          setFormData={setFormData}
         />
 
         <ProductImages

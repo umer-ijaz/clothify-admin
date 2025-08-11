@@ -8,6 +8,7 @@ function FlashsaleBasicInfo({
   availableSubcategories,
   handleInputChange,
   isEditMode,
+  setFormData,
 }) {
   return (
     <div className="p-6 mb-6 bg-white rounded-lg shadow-md">
@@ -55,9 +56,12 @@ function FlashsaleBasicInfo({
       id="isFlashSale"
       name="isFlashSale"
       checked={formData.isFlashSale}
-      onChange={(e) =>
-        handleInputChange({ target: { name: "isFlashSale", value: e.target.checked } })
-      }
+      onChange={(e) => {
+        setFormData(prev => ({
+          ...prev,
+          isFlashSale: e.target.checked
+        }))
+      }}
       className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
     />
     <label htmlFor="isFlashSale" className="ml-2 text-sm font-medium text-gray-700">
@@ -71,9 +75,12 @@ function FlashsaleBasicInfo({
       id="isBoth"
       name="isBoth"
       checked={formData.isBoth}
-      onChange={(e) =>
-        handleInputChange({ target: { name: "isBoth", value: e.target.checked } })
-      }
+      onChange={(e) => {
+        setFormData(prev => ({
+          ...prev,
+          isBoth: e.target.checked
+        }))
+      }}
       className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
     />
     <label htmlFor="isBoth" className="ml-2 text-sm font-medium text-gray-700">

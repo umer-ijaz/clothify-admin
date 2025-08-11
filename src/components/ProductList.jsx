@@ -18,14 +18,14 @@ function ProductList() {
 
   useEffect(() => {
     if (showFlashSaleOnly) {
-      const flashSaleItems = products.filter(
+      const flashSaleItems = allProducts.filter(
         (product) => product.isFlashSale === true
       )
       setProducts(flashSaleItems)
     } else {
       setProducts(allProducts)
     }
-  }, [showFlashSaleOnly, products])
+  }, [showFlashSaleOnly, allProducts])
 
   useEffect(() => {
     fetchProducts()
