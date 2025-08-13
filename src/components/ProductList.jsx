@@ -63,11 +63,13 @@ function ProductList() {
   }
 
   const filteredProducts = products.filter((product) => {
-    // Search term filter
+    // Search term filter (includes name, brand, sku, and productId)
     const matchesSearch =
       product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (product.brand && product.brand.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (product.sku && product.sku.toLowerCase().includes(searchTerm.toLowerCase()))
+      (product.sku && product.sku.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (product.productId && product.productId.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (product.id && product.id.toLowerCase().includes(searchTerm.toLowerCase()))
 
     // Category filter
     const matchesCategory = categoryFilter === "" || product.category === categoryFilter
@@ -121,7 +123,7 @@ function ProductList() {
             <Search className="absolute w-4 h-4 text-gray-400 transform -translate-y-1/2 left-3 top-1/2" />
             <input
               type="text"
-              placeholder="Search products..."
+              placeholder="Search by name, brand, SKU, or Product ID..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full py-2 pl-10 pr-4 text-sm border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
