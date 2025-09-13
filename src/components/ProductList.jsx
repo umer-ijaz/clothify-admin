@@ -14,6 +14,7 @@ function ProductList() {
   const [categories, setCategories] = useState([])
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [showFlashSaleOnly, setShowFlashSaleOnly] = useState(false)
+  const [privateFilter, setPrivateFilter] = useState("all") // "all", "public", "private"
   const [selectedProduct, setSelectedProduct] = useState(null)
 
   useEffect(() => {
@@ -82,7 +83,15 @@ function ProductList() {
       matchesStock = product.stock === 0
     }
 
-    return matchesSearch && matchesCategory && matchesStock
+    // Private filter
+    let matchesPrivateFilter = true
+    if (privateFilter === "public") {
+      matchesPrivateFilter = !product.makeThisProductPrivate
+    } else if (privateFilter === "private") {
+      matchesPrivateFilter = product.makeThisProductPrivate === true
+    }
+
+    return matchesSearch && matchesCategory && matchesStock && matchesPrivateFilter
   })
 
   const getTotalVariants = (product) => {
@@ -157,6 +166,18 @@ function ProductList() {
               </select>
               <Filter className="absolute w-4 h-4 text-gray-400 transform -translate-y-1/2 pointer-events-none right-3 top-1/2" />
             </div>
+            <div className="relative min-w-[180px]">
+              <select
+                value={privateFilter}
+                onChange={(e) => setPrivateFilter(e.target.value)}
+                className="w-full py-2 pl-3 pr-8 text-sm bg-white border border-gray-300 rounded-md appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="all">All Products</option>
+                <option value="public">Public Only</option>
+                <option value="private">Private Only</option>
+              </select>
+              <Filter className="absolute w-4 h-4 text-gray-400 transform -translate-y-1/2 pointer-events-none right-3 top-1/2" />
+            </div>
             <div>
               <label className="flex items-center mb-6 space-x-2">
                       <input
@@ -181,6 +202,8 @@ function ProductList() {
               setSearchTerm("")
               setCategoryFilter("")
               setStockFilter("all")
+              setPrivateFilter("all")
+              setShowFlashSaleOnly(false)
             }}
             className="mt-4 text-sm font-medium text-blue-600 hover:text-blue-800"
           >
@@ -218,9 +241,16 @@ function ProductList() {
                       </div>
                     </td>
                     <td className="px-4 py-3 font-medium">
-                      <Link to={`/products/${product.id}`} className="text-blue-600 hover:underline">
-                        {product.name}
-                      </Link>
+                      <div className="flex items-center gap-2">
+                        <Link to={`/products/${product.id}`} className="text-blue-600 hover:underline">
+                          {product.name}
+                        </Link>
+                        {product.makeThisProductPrivate && (
+                          <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-800">
+                            🔒 Private
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600">
                       <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium">

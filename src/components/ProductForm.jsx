@@ -47,6 +47,7 @@ function ProductForm() {
   simpleOutOfStockSizes: [],
   isFlashSale: false, // ✅ New field
   isBoth: false,      // ✅ New field
+  makeThisProductPrivate: false, // ✅ New field for private products
 })
 
 
@@ -370,6 +371,7 @@ if (Array.isArray(variant.subImageFiles) && variant.subImageFiles.length > 0) {
         simpleColors: formData.simpleColors || [],
         simpleSizes: formData.simpleSizes || [],
         simpleOutOfStockSizes: formData.simpleOutOfStockSizes || [],
+        makeThisProductPrivate: formData.makeThisProductPrivate || false,
       })
 
       console.log("Final productData being sent:", productData)

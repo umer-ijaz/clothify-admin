@@ -82,6 +82,28 @@ function ProductBasicInfo({ formData, productId, categories, availableSubcategor
   </div>
 </div>
 
+        <div className="grid grid-cols-1 gap-4 mt-4 sm:grid-cols-2">
+          <div className="flex items-center">
+            <input
+              type="checkbox"
+              id="makeThisProductPrivate"
+              name="makeThisProductPrivate"
+              checked={formData.makeThisProductPrivate}
+              onChange={(e) => {
+                setFormData(prev => ({
+                  ...prev,
+                  makeThisProductPrivate: e.target.checked
+                }))
+              }}
+              className="w-4 h-4 text-red-600 border-gray-300 rounded focus:ring-red-500"
+            />
+            <label htmlFor="makeThisProductPrivate" className="ml-2 text-sm font-medium text-gray-700">
+              Make This Product Private
+            </label>
+            <span className="ml-2 text-xs text-red-500">(Hidden from public website)</span>
+          </div>
+        </div>
+
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
