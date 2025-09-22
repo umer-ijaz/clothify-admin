@@ -193,7 +193,7 @@ function ProductList() {
         </div>
       </div>
 
-      {filteredProducts.length === 0 ? (
+      {filteredProducts?.length === 0 ? (
         <div className="p-8 text-center bg-white rounded-lg shadow-md">
           <Package className="w-12 h-12 mx-auto mb-2 text-gray-400" />
           <p className="text-lg text-gray-500">No products found matching your filters.</p>
@@ -231,7 +231,7 @@ function ProductList() {
                     <td className="px-4 py-3">
                       <div className="relative w-12 h-12 overflow-hidden rounded-md">
                         <img
-                          src={product.variants[0].mainImage || "/placeholder.svg"}
+                          src={product.variants[0]?.mainImage || "/placeholder.svg"}
                           alt={product.name}
                           className="absolute inset-0 object-cover w-full h-full"
                         />
